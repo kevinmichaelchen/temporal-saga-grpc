@@ -12,8 +12,8 @@ receivers:
         endpoint: 0.0.0.0:4318
 
 exporters:
-  otlp_grpc/jaeger:
-    endpoint: jaeger:4317
+  otlp_grpc/bloodhound:
+    endpoint: bloodhound:4317
     tls:
       insecure: true
     # Exporter-level batching replaces the deprecated batch processor.
@@ -37,7 +37,7 @@ service:
       receivers: [otlp]
       exporters:
         # - debug # Lets us view spans in logs
-        - otlp_grpc/jaeger # Export spans to Jaeger -- http://localhost:16686/
+        - otlp_grpc/bloodhound # Export spans to bloodhound -- http://localhost:4319/
     metrics:
       receivers: [otlp]
       exporters: [debug]
