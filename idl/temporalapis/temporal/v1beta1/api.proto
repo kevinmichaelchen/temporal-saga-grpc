@@ -43,8 +43,8 @@ message License {
   google.protobuf.Timestamp end = 2;
 
   option (buf.validate.message).cel = {
-    id: "transaction.expiration_date",
-    message: "end time must be after start time",
+    id: "transaction.expiration_date"
+    message: "end time must be after start time"
     expression: "this.end > this.start"
   };
 }
