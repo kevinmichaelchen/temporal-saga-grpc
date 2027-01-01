@@ -24,7 +24,7 @@ require (
 	github.com/friendsofgo/errors v0.9.2
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/rs/cors v1.11.1
-	github.com/sethvargo/go-envconfig v1.4.3
+	github.com/sethvargo/go-envconfig/v2 v2.0.0
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.48.0
