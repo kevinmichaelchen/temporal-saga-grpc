@@ -20,6 +20,17 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
+  sql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: atlas sqlc task
+      # Fails if the generated code is out of date with our schema or queries
+      - run: task sqlc:gen
+      - run: git add --all && git diff --cached --exit-code
+
   protobuf:
     runs-on: ubuntu-latest
     steps:

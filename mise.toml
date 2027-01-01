@@ -20,6 +20,7 @@ killport = "2.1.0"
 # Code generation, linting, and docs
 buf = "1.76.0"
 golangci-lint = "2.16.0"
+sqlc = "1.32.0"
 d2 = "0.12.2"
 gum = "2.0.2"
 

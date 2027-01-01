@@ -280,6 +280,27 @@ url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz"
 checksum = "sha256:e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61a32"
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz"
 
+[[tools.sqlc]]
+version = "1.32.0"
+backend = "aqua:sqlc-dev/sqlc"
+specifiers = ["1.32.0"]
+
+[tools.sqlc."platforms.linux-arm64"]
+checksum = "sha256:ee7d51e5c61fe5dc8a55d86b783c5bc4a9a9f6537c0222380221fb9c51825c5b"
+url = "https://downloads.sqlc.dev/sqlc_1.32.0_linux_arm64.tar.gz"
+
+[tools.sqlc."platforms.linux-x64"]
+checksum = "sha256:5e7d5d0b13627b92b57f742a7ffeec3bcbf55ffbd99d7df3b70db4a38546fd91"
+url = "https://downloads.sqlc.dev/sqlc_1.32.0_linux_amd64.tar.gz"
+
+[tools.sqlc."platforms.macos-arm64"]
+checksum = "sha256:24aaddc2fc89f51d041d124b2a11941b88b66ddec31360d616b2b8112c1f2f88"
+url = "https://downloads.sqlc.dev/sqlc_1.32.0_darwin_arm64.tar.gz"
+
+[tools.sqlc."platforms.macos-x64"]
+checksum = "sha256:55161761d83de672a0ab072073c0957747dcc17ed69d6e9f696ab2c42a93d597"
+url = "https://downloads.sqlc.dev/sqlc_1.32.0_darwin_amd64.tar.gz"
+
 [[tools.task]]
 version = "3.55.0"
 backend = "aqua:go-task/task"

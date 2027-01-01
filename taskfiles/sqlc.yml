@@ -1,0 +1,28 @@
+version: "3"
+
+tasks:
+  gen:
+    desc: "Generate Go code from our SQL queries"
+    # sqlc can't read HCL, so Atlas exports our schemas as SQL first. The HCL
+    # files remain the source of truth.
+    deps:
+      - for: [license, org, profile]
+        task: int-export-schema
+        vars:
+          SERVICE: "{{.ITEM}}"
+    cmd: sqlc generate
+
+  int-export-schema:
+    internal: true
+    label: export-schema-{{.SERVICE}}
+    sources:
+      - "db/schema/{{.SERVICE}}.hcl"
+    generates:
+      - "db/schema/{{.SERVICE}}.sql"
+    # Atlas normalizes the schema using a temporary Postgres container.
+    cmd: |
+      atlas schema inspect \
+        -u "file://db/schema/{{.SERVICE}}.hcl" \
+        --dev-url "docker://postgres/19-alpine/dev?search_path=public" \
+        --format '{{"{{ sql . }}"}}' \
+        --output "db/schema/{{.SERVICE}}.sql"

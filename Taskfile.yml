@@ -11,8 +11,8 @@ includes:
     taskfile: ./taskfiles/golang.yml
   run:
     taskfile: ./taskfiles/run.yml
-  sqlboiler:
-    taskfile: ./taskfiles/sqlboiler.yml
+  sqlc:
+    taskfile: ./taskfiles/sqlc.yml
 
 tasks:
   generate:
@@ -21,6 +21,7 @@ tasks:
     desc: "Generate code (e.g., protobufs)"
     deps:
       - buf:gen
+      - sqlc:gen
 
   lint:
     desc: "Lints the code"
