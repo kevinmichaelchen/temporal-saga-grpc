@@ -45,7 +45,7 @@ mutation CreateOrg {
 <Tabs>
   <TabItem label="HTTPie">
   ```shell
-  pkgx http POST \
+  xh POST \
     http://localhost:9090/org.v1beta1.OrgService/CreateOrg <<<'
     {
       "id": "00000000-0000-0000-0000-000000000000",
@@ -68,7 +68,7 @@ mutation CreateOrg {
   </TabItem>
   <TabItem label="grpcurl">
   ```shell
-  pkgx grpcurl \
+  grpcurl \
     -use-reflection \
     -plaintext \
     -d @ localhost:9090 \
@@ -98,7 +98,7 @@ mutation CreateOrg {
 <Tabs>
   <TabItem label="HTTPie">
   ```shell
-  pkgx http \
+  xh \
     http://localhost:9090/orgs/00000000-0000-0000-0000-000000000000 \
       id="00000000-0000-0000-0000-000000000000" \
       name="My Org"
@@ -138,7 +138,7 @@ query GetOrg {
 <Tabs>
   <TabItem label="HTTPie">
   ```shell
-  pkgx http POST \
+  xh POST \
     http://localhost:9090/org.v1beta1.OrgService/GetOrg <<<'
     {
       "id": "9997faf2-b1f1-4982-8c75-8d05a73d88f4"
@@ -159,7 +159,7 @@ query GetOrg {
   </TabItem>
   <TabItem label="grpcurl">
   ```shell
-  pkgx grpcurl \
+  grpcurl \
     -use-reflection \
     -plaintext \
     -d @ localhost:9090 \
@@ -188,7 +188,7 @@ query GetOrg {
 <Tabs>
   <TabItem label="HTTPie">
   ```shell
-  pkgx http \
+  xh \
     http://localhost:9090/orgs/9997faf2-b1f1-4982-8c75-8d05a73d88f4
   ```
   </TabItem>

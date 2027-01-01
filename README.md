@@ -27,10 +27,11 @@ make
 
 > [!NOTE]
 >
-> Under the hood, we use a bunch of tools (which you can read about [here][tech-stack]), but to run things seamlessly locally, the one tool you will need is [pkgx][pkgx].
+> Under the hood, we use a bunch of tools (which you can read about [here][tech-stack]), but to run things seamlessly locally, the only tools you will need are [mise][mise] and [Docker][docker]. mise installs everything else, at the versions pinned in [`mise.toml`](./mise.toml).
 
 [tech-stack]: https://kevinmichaelchen.github.io/temporal-saga-grpc/architecture/overview/
-[pkgx]: https://pkgx.sh/
+[mise]: https://mise.jdx.dev/
+[docker]: https://docs.docker.com/get-started/get-docker/
 
 ### Step 2: Observe the workflow
 

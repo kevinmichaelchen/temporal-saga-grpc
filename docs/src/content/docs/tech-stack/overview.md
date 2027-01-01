@@ -9,7 +9,7 @@ This project uses a plethora of valuable open-source tools, libaries, and framew
 
 ### 🧰 Running things
 
-- [**pkgx**][pkgx] is without a doubt the best package and command runner out there.
+- [**mise**][mise] installs and pins every tool this project needs.
 - [**Taskfile**][taskfile] is a superior version of Makefile.
 
 Combine both for an optimal local DevEx (seamless, portable, invisible).
@@ -64,7 +64,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [nextjs]: https://nextjs.org/
 [otel]: https://opentelemetry.io/
 [postgres]: https://www.postgresql.org/
-[pkgx]: https://pkgx.sh/
+[mise]: https://mise.jdx.dev/
 [protobuf]: https://protobuf.dev/
 [radix]: https://www.radix-ui.com/
 [shadcn-ui]: https://ui.shadcn.com/

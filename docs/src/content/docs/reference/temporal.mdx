@@ -55,7 +55,7 @@ mutation CreateOnboardingWorkflow {
 <Tabs>
   <TabItem label="HTTPie">
   ```shell
-  pkgx http POST \
+  xh POST \
     http://localhost:8081/temporal.v1beta1.TemporalService/CreateOnboardingWorkflow <<<'
     {
       "license": {
@@ -94,7 +94,7 @@ mutation CreateOnboardingWorkflow {
   </TabItem>
   <TabItem label="grpcurl">
   ```shell
-  pkgx grpcurl \
+  grpcurl \
     -use-reflection \
     -plaintext \
     -d @ localhost:8081 \
@@ -139,7 +139,7 @@ Notice that you don't need to generate IDs for the resources you're creating. Th
 <Tabs>
   <TabItem label="HTTPie">
   ```shell
-  pkgx http POST \
+  xh POST \
     http://localhost:8081/temporal/workflows/onboarding <<<'
     {
       "license": {

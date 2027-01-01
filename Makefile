@@ -8,27 +8,32 @@ BLUE = \033[0;34m
 GREEN = \033[0;32m
 NC = \033[0m
 
-.PHONY: check_pkgx
-check_pkgx:
-	@echo "$(YELLOW)Checking if pkgx is installed...$(NC)"
-	@if ! command -v pkgx > /dev/null; then \
-		echo "$(RED)Error: pkgx is not installed. Please install it and try again.$(NC)"; \
-		echo "$(RED)Consult the docs here: https://docs.pkgx.sh/$(NC)"; \
+.PHONY: check_mise
+check_mise:
+	@echo "$(YELLOW)Checking if mise is installed...$(NC)"
+	@if ! command -v mise > /dev/null; then \
+		echo "$(RED)Error: mise is not installed. Please install it and try again.$(NC)"; \
+		echo "$(RED)Consult the docs here: https://mise.jdx.dev/getting-started.html$(NC)"; \
 		echo "$(BLUE)The easiest way to install is with:$(NC)"; \
-		echo "$(BLUE)curl -fsS https://pkgx.sh | sh$(NC)"; \
+		echo "$(BLUE)curl https://mise.run | sh$(NC)"; \
 		exit 1; \
 	fi
-	@echo "pkgx is installed."
-	pkgx --sync
+	@echo "mise is installed."
+	mise install
 
 .PHONY: all
-all: check_pkgx stop
-	pkgx temporal@latest server start-dev &
-	pkgx eb -x 20 -- lsof -i :7233
-	pkgx task@latest run:all
+all: stop
+	mise exec -- temporal server start-dev &
+	@for i in $$(seq 1 60); do \
+		mise exec -- temporal operator cluster health > /dev/null 2>&1 && exit 0; \
+		sleep 1; \
+	done; \
+	echo "$(RED)Error: Temporal did not become healthy in time.$(NC)"; \
+	exit 1
+	mise exec -- task run:all
 
 .PHONY: stop
-stop:
-	pkgx killport@latest 7233
+stop: check_mise
+	mise exec -- killport --no-fail 7233
 	sleep 1
-	pkgx docker compose stop
+	docker compose stop

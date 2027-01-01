@@ -1,0 +1,28 @@
+# Every tool you need to build and run this project, pinned. Exact artifacts and
+# checksums live in mise.lock. https://mise.jdx.dev
+min_version = "2026.11.6"
+
+[settings]
+lockfile = true
+
+[tools]
+# Languages and runtimes
+go = "1.27.5" # Keep in sync with go.mod
+node = "26.15.1"
+bun = "1.5.0"
+
+# Running the stack
+task = "3.55.0"
+temporal = "1.11.0"
+atlas = "1.4.0"
+killport = "2.1.0"
+
+# Code generation, linting, and docs
+buf = "1.76.0"
+golangci-lint = "2.16.0"
+d2 = "0.12.2"
+gum = "2.0.2"
+
+# Poking at the APIs
+xh = "0.26.3"
+grpcurl = "1.9.4"
