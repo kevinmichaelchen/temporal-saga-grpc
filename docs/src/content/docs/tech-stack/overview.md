@@ -31,8 +31,8 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 ### 🔭 Observability
 
 - [**OpenTelemetry**][otel] (OTel) is the industry standard.
-- [**Jaeger**][jaeger] lets you visualize distributed traces. Metrics are exported to the OpenTelemetry Collector, too.
-- [**Baggage**][baggage] carries the workflow and org IDs across services and Temporal, so that every span can be found by them.
+- [**Jaeger**][jaeger] lets you visualize distributed traces, from the GraphQL request all the way through the Temporal workflow. Metrics are exported to the OpenTelemetry Collector, too.
+- [**Baggage**][baggage] carries the workflow and org IDs across services and Temporal, so that every span can be found by them. Clients can't set these IDs over REST or GraphQL.
 - [**HyperDX**][hyperdx] is another open-source platform I'm keen to try.
 
 ### 🎨 Frontend

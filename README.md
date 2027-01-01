@@ -50,8 +50,8 @@ Let's get ready to observe this thing in action!
 - View traces in Jaeger — [localhost:16686][jaeger-ui].
 - View the workflow in Temporal's UI — [localhost:8233][temporal-ui].
 
-Every span in a trace has the workflow's ID (`app.workflow.id`) and the org's ID
-(`app.org.id`), so you can search for either one in Jaeger, no matter which
+Every span of our services has the workflow's ID (`app.workflow.id`) and the org's
+ID (`app.org.id`), so you can search for either one in Jaeger, no matter which
 service you're looking at. They travel between services, and through Temporal, as
 [OpenTelemetry baggage][baggage].
 

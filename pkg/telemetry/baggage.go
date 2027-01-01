@@ -5,6 +5,8 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"strings"
 
 	"go.opentelemetry.io/contrib/processors/baggagecopy"
 	"go.opentelemetry.io/otel/attribute"
@@ -61,5 +63,35 @@ func WithIdentifiers(ctx context.Context, ids Identifiers) (context.Context, err
 func NewBaggageProcessor() trace.SpanProcessor {
 	return baggagecopy.NewSpanProcessor(func(member baggage.Member) bool {
 		return member.Key() == KeyWorkflowID || member.Key() == KeyOrgID
+	})
+}
+
+// DropIdentifiers - Removes our identifiers from the baggage of incoming requests,
+// for routes that are only meant for clients. Otherwise, clients could make our
+// spans show up under someone else's org. All other baggage is kept.
+func DropIdentifiers(next http.Handler) http.Handler {
+	const header = "Baggage"
+
+	return http.HandlerFunc(func(writer http.ResponseWriter, req *http.Request) {
+		values := req.Header.Values(header)
+		if len(values) == 0 {
+			next.ServeHTTP(writer, req)
+
+			return
+		}
+
+		// Handlers aren't supposed to modify the request they're given.
+		req = req.Clone(req.Context())
+
+		bag, err := baggage.Parse(strings.Join(values, ","))
+		bag = bag.DeleteMember(KeyWorkflowID).DeleteMember(KeyOrgID)
+
+		if err != nil || bag.Len() == 0 {
+			req.Header.Del(header)
+		} else {
+			req.Header.Set(header, bag.String())
+		}
+
+		next.ServeHTTP(writer, req)
 	})
 }

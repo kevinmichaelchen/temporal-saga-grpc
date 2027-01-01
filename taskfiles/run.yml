@@ -27,6 +27,29 @@ tasks:
           ./tailcall/profile.graphql \
           ./tailcall/license.graphql \
           ./tailcall/temporal.graphql
+    env:
+      OTLP_URL: http://localhost:4317
+
+  blood-tailcall:
+    desc: "Starts blood-tailcall, an experimental (and not yet public) alternative to Tailcall"
+    vars:
+      BLOOD_TAILCALL: '{{ .BLOOD_TAILCALL | default "blood-tailcall" }}'
+    preconditions:
+      - sh: command -v "{{ .BLOOD_TAILCALL }}"
+        msg: >-
+          blood-tailcall isn't publicly available yet. If you have the binary, put it
+          on your PATH or set BLOOD_TAILCALL to its path. Otherwise, use run:tailcall.
+    cmds:
+      - killport --no-fail 8000
+      - |
+        "{{ .BLOOD_TAILCALL }}" start \
+          ./tailcall/server.graphql \
+          ./tailcall/org.graphql \
+          ./tailcall/profile.graphql \
+          ./tailcall/license.graphql \
+          ./tailcall/temporal.graphql
+    env:
+      OTLP_URL: http://localhost:4318
 
   infra:
     run: once
