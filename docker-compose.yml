@@ -55,7 +55,7 @@ services:
 
   # Stores our traces, and lets you search them at http://localhost:4319
   bloodhound:
-    image: ghcr.io/kevinmichaelchen/bloodhound:0.1.7-fork.1@sha256:0da60248520b9baa610ebe02899e4e68dcac60361f45d925215ac9852ff46447
+    image: ghcr.io/kevinmichaelchen/bloodhound:0.1.7-fork.2@sha256:ed6784784a0abbd1f98b642ab0334aaa2c1fe56201646f72ea84f02184142316
     # The OTel Collector writes to this port
     expose:
       - 4317 # otlp grpc
