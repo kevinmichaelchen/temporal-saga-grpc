@@ -25,7 +25,12 @@ func CreateLicense(ctx workflow.Context, args InputArgs) error {
 		RetryPolicy: retryPolicy,
 	}
 
-	ctx = workflow.WithActivityOptions(ctx, options)
+	// Each activity gets a summary, which is shown in Temporal's UI.
+	withSummary := func(summary string) workflow.Context {
+		options.Summary = summary
+
+		return workflow.WithActivityOptions(ctx, options)
+	}
 
 	// This nil pointer is deliberately nil!
 	// From the docs:
@@ -37,19 +42,19 @@ func CreateLicense(ctx workflow.Context, args InputArgs) error {
 	var err error
 
 	// Step 1: Create Org
-	err = workflow.ExecuteActivity(ctx, ctrl.CreateOrg, args).Get(ctx, nil)
+	err = workflow.ExecuteActivity(withSummary("Create the org"), ctrl.CreateOrg, args).Get(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("unable to execute Temporal activity: %w", err)
 	}
 
 	// Step 2: Create Profile
-	err = workflow.ExecuteActivity(ctx, ctrl.CreateProfile, args).Get(ctx, nil)
+	err = workflow.ExecuteActivity(withSummary("Create the profile"), ctrl.CreateProfile, args).Get(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("unable to execute Temporal activity: %w", err)
 	}
 
 	// Step 3: Create License
-	err = workflow.ExecuteActivity(ctx, ctrl.CreateLicense, args).Get(ctx, nil)
+	err = workflow.ExecuteActivity(withSummary("Create the license"), ctrl.CreateLicense, args).Get(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("unable to execute Temporal activity: %w", err)
 	}

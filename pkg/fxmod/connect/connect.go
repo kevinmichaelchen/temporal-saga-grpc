@@ -6,19 +6,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"time"
 
-	"connectrpc.com/grpchealth"
-	"connectrpc.com/grpcreflect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/connect/v2/connectproto"
+	"connectrpc.com/grpchealth/v2"
+	"connectrpc.com/grpcreflect/v2"
+	"connectrpc.com/validate"
 	"connectrpc.com/vanguard"
-	"github.com/bufbuild/protovalidate-go"
-	"github.com/charmbracelet/log"
 	"github.com/sethvargo/go-envconfig"
 	"go.uber.org/fx"
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
 
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/cors"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/fxmod/connect/interceptor"
@@ -30,57 +31,48 @@ func CreateModule(opts *ModuleOptions) fx.Option {
 	return fx.Module("connect",
 		fx.Options(interceptor.Module),
 		fx.Provide(
-			opts.HandlerProvider,
 			func() *ModuleOptions {
 				return opts
 			},
 			NewConfig,
+			NewServeMux,
 			NewServer,
-			NewValidator,
-			fx.Annotate(
-				NewTranscoder,
-				fx.ResultTags(`name:"vanguard"`),
-			),
 		),
 		fx.Invoke(
-			RegisterConnectHandler,
-			fx.Annotate(
-				RegisterVanguardTranscoder,
-				fx.ParamTags(``, `name:"vanguard"`),
-			),
-			RegisterHealthAndReflection,
+			// Services have to be registered on the server before it gets
+			// mounted.
+			opts.RegisterService,
+			MountServer,
+			MountHealthAndReflection,
 		),
 	)
-}
-
-// NewValidator - Creates a new protobuf validator.
-func NewValidator() (*protovalidate.Validator, error) {
-	v, err := protovalidate.New()
-	if err != nil {
-		return nil, fmt.Errorf("unable to create protobuf validator: %w", err)
-	}
-
-	return v, nil
-}
-
-// HandlerOutput - The result of creating a new Connect Go HTTP handler.
-type HandlerOutput struct {
-	// Path - The path on which to mount the handler.
-	Path string
-	// Handler - The HTTP handler for the Connect Go service implementation.
-	Handler http.Handler
 }
 
 // ModuleOptions - Information that the consumer of this FX module should
 // "provide" (in the FX sense).
 type ModuleOptions struct {
-	// HandlerProvider - Provides a Connect Go HTTP handler and the path to
-	// mount it on.
-	HandlerProvider any
+	// RegisterService - A function that registers the Connect Go service
+	// implementation on a *connect.Server. Both of them get injected by FX.
+	RegisterService any
 	// Service - Fully-qualified protobuf service names.
 	// (For example, "acme.user.v1.UserService"). Generated Connect service
 	// files have this declared as a constant.
 	Service string
+	// ValidateRequests - Whether requests that violate the protovalidate rules
+	// in our protobufs are rejected with an "invalid argument" error.
+	ValidateRequests bool
+}
+
+// NewServer - Creates a transport-agnostic server for our Connect Go APIs.
+func NewServer(
+	opts *ModuleOptions,
+	interceptors []connect.ServerInterceptor,
+) *connect.Server {
+	if opts.ValidateRequests {
+		interceptors = append(interceptors, validate.NewServerInterceptor())
+	}
+
+	return connect.NewServer(interceptors...)
 }
 
 // Config - Contains env vars for our Connect Go server.
@@ -105,17 +97,20 @@ func NewConfig() (Config, error) {
 	return cfg, nil
 }
 
-// NewServer - Creates a new HTTP request multiplexer for our Connect Go APIs.
-func NewServer(lifecycle fx.Lifecycle, cfg Config) *http.ServeMux {
+// NewServeMux - Creates a new HTTP request multiplexer for our Connect Go APIs.
+func NewServeMux(lifecycle fx.Lifecycle, cfg Config) *http.ServeMux {
 	mux := http.NewServeMux()
 	address := fmt.Sprintf("127.0.0.1:%d", cfg.ConnectConfig.Port)
+
+	// gRPC needs HTTP/2, so serve that without TLS (h2c) alongside HTTP/1.
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
 	srv := &http.Server{
-		Addr: ":http",
-		// Use h2c, so we can serve HTTP/2 without TLS.
-		Handler: h2c.NewHandler(
-			cors.NewCORS().Handler(mux),
-			&http2.Server{},
-		),
+		Addr:      address,
+		Handler:   cors.NewCORS().Handler(mux),
+		Protocols: protocols,
 		// The maximum duration for reading the entire request, including the
 		// body.
 		ReadTimeout: 1 * time.Second,
@@ -130,20 +125,23 @@ func NewServer(lifecycle fx.Lifecycle, cfg Config) *http.ServeMux {
 
 	lifecycle.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
-			// In production, we'd want to separate the Listen and Serve phases for
-			// better error-handling.
-			go func() {
-				listener, err := net.Listen("tcp", address)
-				if err != nil {
-					log.Fatal(err)
-				}
+			var listenConfig net.ListenConfig
 
-				err = srv.Serve(listener)
-				if err != nil && !errors.Is(err, http.ErrServerClosed) {
-					log.Error("connect-go Serve failed", "err", err)
+			// Listen synchronously, so that the app fails to start if the port is
+			// already in use.
+			listener, err := listenConfig.Listen(ctx, "tcp", address)
+			if err != nil {
+				return fmt.Errorf("unable to listen on %s: %w", address, err)
+			}
+
+			go func() {
+				serveErr := srv.Serve(listener)
+				if !errors.Is(serveErr, http.ErrServerClosed) {
+					slog.Error("connect-go Serve failed", "err", serveErr)
 				}
 			}()
-			log.Info("Listening for connect-go", "address", address)
+
+			slog.Info("Listening for connect-go", "address", address)
 
 			return nil
 		},
@@ -160,60 +158,52 @@ func NewServer(lifecycle fx.Lifecycle, cfg Config) *http.ServeMux {
 	return mux
 }
 
-// NewTranscoder - Creates a transcoder from the REST protocol to the Connect
-// protocol.
-func NewTranscoder(
-	opts *ModuleOptions,
-	handlerOutput HandlerOutput,
-) (http.Handler, error) {
-	log.Info("Creating new Vanguard transcoder", "service", opts.Service, "handler", handlerOutput.Handler)
+// MountServer - Mounts the server's RPCs, along with their REST equivalents.
+func MountServer(mux *http.ServeMux, server *connect.Server) error {
+	// The Connect, gRPC, and gRPC-Web protocols
+	connecthttp.Mount(mux, server)
 
-	handler, err := vanguard.NewTranscoder(
-		[]*vanguard.Service{
-			vanguard.NewService(
-				opts.Service,
-				handlerOutput.Handler,
-			),
-		},
-	)
+	// REST, for all RPCs with a google.api.http annotation. Vanguard installs a
+	// catch-all route, so give it a mux of its own that we can wrap.
+	restMux := http.NewServeMux()
+
+	err := vanguard.Mount(restMux, server, vanguard.WithCodec(newRESTCodec))
 	if err != nil {
-		return nil, fmt.Errorf("unable to create connect transcoder: %w", err)
+		return fmt.Errorf("unable to mount REST routes: %w", err)
 	}
 
-	return handler, nil
+	mux.Handle("/", TraceHandler(restMux))
+
+	return nil
 }
 
-// RegisterHealthAndReflection - Registers health and reflection handlers.
-func RegisterHealthAndReflection(
+// newRESTCodec - Creates a JSON codec that omits unpopulated fields, so that REST
+// responses look the same as those of the Connect protocol.
+func newRESTCodec(resolver connectproto.TypeResolver) vanguard.RESTCodec {
+	codec := vanguard.NewJSONCodec(resolver)
+	codec.MarshalOptions.EmitUnpopulated = false
+
+	return codec
+}
+
+// MountHealthAndReflection - Mounts the gRPC health and reflection services.
+// They get a server of their own, so that they aren't subject to the
+// interceptors (e.g., tracing) of our actual APIs.
+func MountHealthAndReflection(
 	opts *ModuleOptions,
 	mux *http.ServeMux,
 ) {
-	checker := grpchealth.NewStaticChecker(opts.Service)
-	mux.Handle(grpchealth.NewHandler(checker))
+	server := connect.NewServer()
 
-	reflector := grpcreflect.NewStaticReflector(opts.Service)
-	mux.Handle(grpcreflect.NewHandlerV1(reflector))
-	// Many tools still expect the older version of the server reflection API,
-	// so most servers should mount both handlers.
-	mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))
-}
+	grpchealth.Register(server, grpchealth.NewStaticChecker(opts.Service))
 
-// RegisterVanguardTranscoder - Registers Vanguard transcoder.
-func RegisterVanguardTranscoder(
-	mux *http.ServeMux,
-	transcoderHandler http.Handler,
-) {
-	log.Info("Registering Vanguard transcoder", "handler", transcoderHandler)
-	// Register the vanguard transcoder as broadly as possible
-	mux.Handle("/", TraceHandler(transcoderHandler))
-}
+	// This serves both the v1 and v1alpha versions of the reflection API, since
+	// many tools still expect the older one.
+	grpcreflect.Register(server, grpcreflect.WithNamer(
+		grpcreflect.NamerFunc(func() []string {
+			return []string{opts.Service}
+		}),
+	))
 
-// RegisterConnectHandler - Registers Connect handler.
-func RegisterConnectHandler(
-	mux *http.ServeMux,
-	handlerOutput HandlerOutput,
-) {
-	log.Info("Registering Connect handler", "path", handlerOutput.Path, "handler", handlerOutput.Handler)
-	// Register the Connect handler on its own path
-	mux.Handle(handlerOutput.Path, handlerOutput.Handler)
+	connecthttp.Mount(mux, server)
 }

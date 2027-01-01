@@ -12,8 +12,8 @@ import (
 
 // Module - An FX module for the application.
 var Module = fx.Options(
-	temporal.Module,
 	logging.Module,
+	temporal.Module,
 	worker.Module,
 	otel.CreateModule(otel.ModuleOptions{
 		ServiceName: "temporal-worker",

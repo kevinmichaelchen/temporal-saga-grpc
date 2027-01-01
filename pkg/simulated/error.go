@@ -5,9 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
-
-	"github.com/sirupsen/logrus"
 )
 
 var errInternalFailure = errors.New("oh no internal failure")
@@ -62,7 +61,7 @@ func PossibleError(ep ErrorProbability) error {
 		return err
 	}
 
-	logrus.WithField("error_probability", probability).Info("Rolling dice...")
+	slog.Info("Rolling dice...", "error_probability", probability)
 
 	if roll < probability {
 		return errInternalFailure

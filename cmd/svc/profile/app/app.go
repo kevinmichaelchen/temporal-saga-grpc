@@ -2,8 +2,8 @@
 package app
 
 import (
-	profileConnect "buf.build/gen/go/kevinmichaelchen/profileapis/connectrpc/go/profile/v1beta1/profilev1beta1connect"
-	"connectrpc.com/connect"
+	profileConnect "buf.build/gen/go/kevinmichaelchen/profileapis/connectrpc/go/v2/profile/v1beta1/profilev1beta1connect"
+	"connectrpc.com/connect/v2"
 	"go.uber.org/fx"
 
 	modService "github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/profile/app/service"
@@ -16,22 +16,13 @@ import (
 
 // Module - An FX module for the application.
 var Module = fx.Options(
+	logging.Module,
 	modConnect.CreateModule(&modConnect.ModuleOptions{
-		HandlerProvider: func(svc *service.Service, interceptors []connect.Interceptor) modConnect.HandlerOutput {
-			// Register our Connect-Go server
-			path, handler := profileConnect.NewProfileServiceHandler(
-				svc,
-				connect.WithInterceptors(interceptors...),
-			)
-
-			return modConnect.HandlerOutput{
-				Path:    path,
-				Handler: handler,
-			}
+		RegisterService: func(server *connect.Server, svc *service.Service) {
+			profileConnect.RegisterProfileServiceHandler(server, svc)
 		},
 		Service: profileConnect.ProfileServiceName,
 	}),
-	logging.Module,
 	modService.Module,
 	otel.CreateModule(otel.ModuleOptions{
 		ServiceName: "profile-svc",

@@ -3,16 +3,15 @@ package service
 
 import (
 	"context"
-	"fmt"
+	"log/slog"
+	"uuid"
 
-	temporalConnect "buf.build/gen/go/kevinmichaelchen/temporalapis/connectrpc/go/temporal/v1beta1/temporalv1beta1connect"
+	temporalConnect "buf.build/gen/go/kevinmichaelchen/temporalapis/connectrpc/go/v2/temporal/v1beta1/temporalv1beta1connect"
 	temporalPB "buf.build/gen/go/kevinmichaelchen/temporalapis/protocolbuffers/go/temporal/v1beta1"
-	"connectrpc.com/connect"
-	"github.com/bufbuild/protovalidate-go"
-	"github.com/charmbracelet/log"
-	"github.com/google/uuid"
+	"connectrpc.com/connect/v2"
 	"go.temporal.io/sdk/client"
 
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/temporal/workflow"
 )
 
@@ -20,15 +19,13 @@ var _ temporalConnect.TemporalServiceHandler = (*Service)(nil)
 
 // Service - An HTTP API for starting Temporal workflows.
 type Service struct {
-	client    client.Client
-	validator *protovalidate.Validator
+	client client.Client
 }
 
 // NewService - Constructs a new service for starting Temporal workflows.
-func NewService(c client.Client, validator *protovalidate.Validator) *Service {
+func NewService(c client.Client) *Service {
 	return &Service{
-		client:    c,
-		validator: validator,
+		client: c,
 	}
 }
 
@@ -36,22 +33,16 @@ func NewService(c client.Client, validator *protovalidate.Validator) *Service {
 // that results in the creation of a license and associated objects.
 func (s *Service) CreateOnboardingWorkflow(
 	ctx context.Context,
-	req *connect.Request[temporalPB.CreateOnboardingWorkflowRequest],
-) (*connect.Response[temporalPB.CreateOnboardingWorkflowResponse], error) {
-	temporalClient := s.client
-
-	// Validate the request
-	err := validate(s.validator, req.Msg)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-
+	req *temporalPB.CreateOnboardingWorkflowRequest,
+) (*temporalPB.CreateOnboardingWorkflowResponse, error) {
 	// The business identifier of the workflow execution
-	workflowID := req.Msg.GetWorkflowOptions().GetWorkflowId()
+	workflowID := req.GetWorkflowOptions().GetWorkflowId()
 
 	options := client.StartWorkflowOptions{
 		ID:        workflowID,
 		TaskQueue: workflow.TaskQueue,
+		// Shown next to the workflow in Temporal's UI
+		StaticSummary: "Onboard a customer: create an org, a profile, and a license",
 	}
 
 	orgID := uuid.New().String()
@@ -61,48 +52,47 @@ func (s *Service) CreateOnboardingWorkflow(
 	args := workflow.InputArgs{
 		Org: workflow.Org{
 			ID:   orgID,
-			Name: req.Msg.GetOrg().GetName(),
+			Name: req.GetOrg().GetName(),
 		},
 		Profile: workflow.Profile{
 			ID:       profileID,
-			FullName: req.Msg.GetProfile().GetFullName(),
+			FullName: req.GetProfile().GetFullName(),
 			OrgID:    orgID,
 		},
 		License: workflow.License{
 			ID:     licenseID,
-			Start:  req.Msg.GetLicense().GetStart().AsTime(),
-			End:    req.Msg.GetLicense().GetEnd().AsTime(),
+			Start:  req.GetLicense().GetStart().AsTime(),
+			End:    req.GetLicense().GetEnd().AsTime(),
 			UserID: profileID,
 		},
 	}
 
-	workflow, err := temporalClient.ExecuteWorkflow(
+	run, err := s.client.ExecuteWorkflow(
 		ctx,
 		options,
 		workflow.CreateLicense,
 		args,
 	)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeUnknown, fmt.Errorf("unable to execute Temporal workflow: %w", err))
+		return nil, connect.NewError(connect.CodeUnknown, "unable to execute Temporal workflow").WithCause(err)
 	}
 
-	printResults(args, workflow.GetID(), workflow.GetRunID())
+	printResults(args, run.GetID(), run.GetRunID())
 
 	res := &temporalPB.CreateOnboardingWorkflowResponse{
-		WorkflowId: workflow.GetID(),
+		WorkflowId: run.GetID(),
 		OrgId:      orgID,
 		ProfileId:  profileID,
 		LicenseId:  licenseID,
 	}
 
-	out := connect.NewResponse(res)
-	out.Header().Set("API-Version", "v1beta1")
+	api.SetVersionHeader(ctx)
 
-	return out, nil
+	return res, nil
 }
 
 func printResults(args workflow.InputArgs, workflowID, runID string) {
-	log.Info("Successfully completed Workflow",
+	slog.Info("Successfully completed Workflow",
 		"org_name", args.Org.Name,
 		"profile_name", args.Profile.FullName,
 		"temporal.workflow_id", workflowID,
