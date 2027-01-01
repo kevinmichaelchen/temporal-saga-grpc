@@ -26,7 +26,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 
 - [**Atlas**][atlas] for declarative database migrations — because no one likes having to look at hundreds of migration files or having to guess what the schema currently looks like.
 - [**Postgres**][postgres] — need I say more?
-- [**SQLBoiler**][sqlboiler] as a great Go ORM. (It's in maintenance mode nowadays.)
+- [**sqlc**][sqlc] to generate type-safe Go code from plain SQL queries. Run `task sqlc:gen` after changing a query or the schema.
 
 ### 🔭 Observability
 
@@ -68,7 +68,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [protobuf]: https://protobuf.dev/
 [radix]: https://www.radix-ui.com/
 [shadcn-ui]: https://ui.shadcn.com/
-[sqlboiler]: https://github.com/aarondl/sqlboiler
+[sqlc]: https://sqlc.dev/
 [starlight]: https://starlight.astro.build/
 [tailcall]: https://www.npmjs.com/package/@tailcallhq/tailcall
 [tailwind]: https://tailwindcss.com/

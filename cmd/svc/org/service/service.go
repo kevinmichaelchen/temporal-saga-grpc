@@ -10,11 +10,8 @@ import (
 	orgConnect "buf.build/gen/go/kevinmichaelchen/orgapis/connectrpc/go/v2/org/v1beta1/orgv1beta1connect"
 	orgPB "buf.build/gen/go/kevinmichaelchen/orgapis/protocolbuffers/go/org/v1beta1"
 	"connectrpc.com/connect/v2"
-	"github.com/aarondl/null/v8"
-	"github.com/aarondl/sqlboiler/v4/boil"
-	"github.com/aarondl/sqlboiler/v4/queries/qm"
 
-	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/org/models"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/org/db"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
 )
 
@@ -22,13 +19,13 @@ var _ orgConnect.OrgServiceHandler = (*Service)(nil)
 
 // Service - A controller for our business logic.
 type Service struct {
-	db *sql.DB
+	queries *db.Queries
 }
 
 // NewService - Returns a new Service.
-func NewService(db *sql.DB) *Service {
+func NewService(conn *sql.DB) *Service {
 	return &Service{
-		db: db,
+		queries: db.New(conn),
 	}
 }
 
@@ -42,12 +39,10 @@ func (s *Service) CreateOrg(
 		"name", req.GetName(),
 	)
 
-	org := models.Org{
+	recordID, err := s.queries.UpsertOrg(ctx, db.UpsertOrgParams{
 		ID:   req.GetId(),
-		Name: null.StringFrom(req.GetName()),
-	}
-
-	err := org.Upsert(ctx, s.db, true, []string{models.OrgColumns.ID}, boil.Infer(), boil.Infer())
+		Name: sql.NullString{String: req.GetName(), Valid: true},
+	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, "unable to insert record").WithCause(err)
 	}
@@ -59,8 +54,8 @@ func (s *Service) CreateOrg(
 
 	res := &orgPB.CreateOrgResponse{
 		Org: &orgPB.Org{
-			Id:   org.ID,
-			Name: org.Name.String,
+			Id:   recordID,
+			Name: req.GetName(),
 		},
 	}
 
@@ -78,7 +73,7 @@ func (s *Service) GetOrg(
 		"id", req.GetId(),
 	)
 
-	record, err := models.FindOrg(ctx, s.db, req.GetId())
+	record, err := s.queries.GetOrg(ctx, req.GetId())
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve item").WithCause(err)
@@ -104,11 +99,8 @@ func (s *Service) ListOrgs(
 	ctx context.Context,
 	req *orgPB.ListOrgsRequest,
 ) (*orgPB.ListOrgsResponse, error) {
-	var mods []qm.QueryMod
 	// TODO account for parent and page_token fields
-	mods = append(mods, qm.Limit(max(1, int(req.GetPageSize()))))
-
-	items, err := models.Orgs(mods...).All(ctx, s.db)
+	items, err := s.queries.ListOrgs(ctx, max(1, req.GetPageSize()))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve items").WithCause(err)

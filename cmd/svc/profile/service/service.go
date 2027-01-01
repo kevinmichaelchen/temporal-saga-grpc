@@ -10,11 +10,8 @@ import (
 	profileConnect "buf.build/gen/go/kevinmichaelchen/profileapis/connectrpc/go/v2/profile/v1beta1/profilev1beta1connect"
 	profilePB "buf.build/gen/go/kevinmichaelchen/profileapis/protocolbuffers/go/profile/v1beta1"
 	"connectrpc.com/connect/v2"
-	"github.com/aarondl/null/v8"
-	"github.com/aarondl/sqlboiler/v4/boil"
-	"github.com/aarondl/sqlboiler/v4/queries/qm"
 
-	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/profile/models"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/profile/db"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
 )
 
@@ -22,13 +19,13 @@ var _ profileConnect.ProfileServiceHandler = (*Service)(nil)
 
 // Service - A controller for our business logic.
 type Service struct {
-	db *sql.DB
+	queries *db.Queries
 }
 
 // NewService - Returns a new Service.
-func NewService(db *sql.DB) *Service {
+func NewService(conn *sql.DB) *Service {
 	return &Service{
-		db: db,
+		queries: db.New(conn),
 	}
 }
 
@@ -43,13 +40,11 @@ func (s *Service) CreateProfile(
 		"full_name", req.GetFullName(),
 	)
 
-	profile := models.Profile{
+	recordID, err := s.queries.UpsertProfile(ctx, db.UpsertProfileParams{
 		ID:       req.GetId(),
-		FullName: null.StringFrom(req.GetFullName()),
+		FullName: sql.NullString{String: req.GetFullName(), Valid: true},
 		OrgID:    req.GetOrgId(),
-	}
-
-	err := profile.Upsert(ctx, s.db, true, []string{models.ProfileColumns.ID}, boil.Infer(), boil.Infer())
+	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnknown, "unable to insert record").WithCause(err)
 	}
@@ -62,9 +57,9 @@ func (s *Service) CreateProfile(
 
 	res := &profilePB.CreateProfileResponse{
 		Profile: &profilePB.Profile{
-			Id:       profile.ID,
-			FullName: profile.FullName.String,
-			OrgId:    profile.OrgID,
+			Id:       recordID,
+			FullName: req.GetFullName(),
+			OrgId:    req.GetOrgId(),
 		},
 	}
 
@@ -78,7 +73,7 @@ func (s *Service) GetProfile(
 	ctx context.Context,
 	req *profilePB.GetProfileRequest,
 ) (*profilePB.GetProfileResponse, error) {
-	record, err := models.FindProfile(ctx, s.db, req.GetId())
+	record, err := s.queries.GetProfile(ctx, req.GetId())
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve item").WithCause(err)
@@ -101,11 +96,8 @@ func (s *Service) ListProfiles(
 	ctx context.Context,
 	req *profilePB.ListProfilesRequest,
 ) (*profilePB.ListProfilesResponse, error) {
-	var mods []qm.QueryMod
 	// TODO account for parent and page_token fields
-	mods = append(mods, qm.Limit(max(1, int(req.GetPageSize()))))
-
-	items, err := models.Profiles(mods...).All(ctx, s.db)
+	items, err := s.queries.ListProfiles(ctx, max(1, req.GetPageSize()))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve items").WithCause(err)

@@ -1,0 +1,33 @@
+# https://docs.sqlc.dev/en/stable/reference/config.html
+version: "2"
+sql:
+  - engine: postgresql
+    # Exported from db/schema/license.hcl by "task sqlc:gen"
+    schema: db/schema/license.sql
+    queries: cmd/svc/license/queries.sql
+    gen:
+      go:
+        package: db
+        out: cmd/svc/license/db
+        overrides:
+          - &uuid
+            db_type: uuid
+            go_type: string
+  - engine: postgresql
+    schema: db/schema/org.sql
+    queries: cmd/svc/org/queries.sql
+    gen:
+      go:
+        package: db
+        out: cmd/svc/org/db
+        overrides:
+          - *uuid
+  - engine: postgresql
+    schema: db/schema/profile.sql
+    queries: cmd/svc/profile/queries.sql
+    gen:
+      go:
+        package: db
+        out: cmd/svc/profile/db
+        overrides:
+          - *uuid

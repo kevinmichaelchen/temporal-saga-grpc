@@ -10,11 +10,9 @@ import (
 	licenseConnect "buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/v2/license/v1beta1/licensev1beta1connect"
 	licensev1beta1 "buf.build/gen/go/kevinmichaelchen/licenseapis/protocolbuffers/go/license/v1beta1"
 	"connectrpc.com/connect/v2"
-	"github.com/aarondl/sqlboiler/v4/boil"
-	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/license/models"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/license/db"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
 )
 
@@ -22,13 +20,13 @@ var _ licenseConnect.LicenseServiceHandler = (*Service)(nil)
 
 // Service - A controller for our business logic.
 type Service struct {
-	db *sql.DB
+	queries *db.Queries
 }
 
 // NewService - Returns a new Service.
-func NewService(db *sql.DB) *Service {
+func NewService(conn *sql.DB) *Service {
 	return &Service{
-		db: db,
+		queries: db.New(conn),
 	}
 }
 
@@ -44,14 +42,12 @@ func (s *Service) CreateLicense(
 		"end", req.GetEnd(),
 	)
 
-	license := models.License{
+	recordID, err := s.queries.UpsertLicense(ctx, db.UpsertLicenseParams{
 		ID:        req.GetId(),
 		StartTime: req.GetStart().AsTime(),
 		EndTime:   req.GetEnd().AsTime(),
 		UserID:    req.GetUserId(),
-	}
-
-	err := license.Upsert(ctx, s.db, true, []string{models.LicenseColumns.ID}, boil.Infer(), boil.Infer())
+	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnknown, "unable to insert record").WithCause(err)
 	}
@@ -65,10 +61,10 @@ func (s *Service) CreateLicense(
 
 	res := &licensev1beta1.CreateLicenseResponse{
 		License: &licensev1beta1.License{
-			Id:     license.ID,
-			Start:  timestamppb.New(license.StartTime),
-			End:    timestamppb.New(license.EndTime),
-			UserId: license.UserID,
+			Id:     recordID,
+			Start:  timestamppb.New(req.GetStart().AsTime()),
+			End:    timestamppb.New(req.GetEnd().AsTime()),
+			UserId: req.GetUserId(),
 		},
 	}
 
@@ -82,7 +78,7 @@ func (s *Service) GetLicense(
 	ctx context.Context,
 	req *licensev1beta1.GetLicenseRequest,
 ) (*licensev1beta1.GetLicenseResponse, error) {
-	record, err := models.FindLicense(ctx, s.db, req.GetId())
+	record, err := s.queries.GetLicense(ctx, req.GetId())
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve item").WithCause(err)
@@ -106,11 +102,8 @@ func (s *Service) ListLicenses(
 	ctx context.Context,
 	req *licensev1beta1.ListLicensesRequest,
 ) (*licensev1beta1.ListLicensesResponse, error) {
-	var mods []qm.QueryMod
 	// TODO account for parent and page_token fields
-	mods = append(mods, qm.Limit(max(1, int(req.GetPageSize()))))
-
-	items, err := models.Licenses(mods...).All(ctx, s.db)
+	items, err := s.queries.ListLicenses(ctx, max(1, req.GetPageSize()))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve items").WithCause(err)
