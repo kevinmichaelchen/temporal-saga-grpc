@@ -31,7 +31,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 ### 🔭 Observability
 
 - [**OpenTelemetry**][otel] (OTel) is the industry standard.
-- [**Jaeger**][jaeger] lets you visualize distributed traces, from the GraphQL request all the way through the Temporal workflow. Metrics are exported to the OpenTelemetry Collector, too.
+- [**bloodhound**][bloodhound] lets you search and visualize distributed traces, from the GraphQL request all the way through the Temporal workflow. Metrics are exported to the OpenTelemetry Collector, too.
 - [**Baggage**][baggage] carries the workflow and org IDs across services and Temporal, so that every span can be found by them. Clients can't set these IDs over REST or GraphQL.
 - [**HyperDX**][hyperdx] is another open-source platform I'm keen to try.
 
@@ -53,6 +53,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [atlas]: https://atlasgo.io/
 [buf]: https://buf.build/
 [baggage]: https://opentelemetry.io/docs/concepts/signals/baggage/
+[bloodhound]: https://github.com/kevinmichaelchen/bloodhound
 [bun]: https://bun.com/
 [connect]: https://connectrpc.com/
 [d2]: https://d2lang.com/
@@ -62,7 +63,6 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [golang]: https://go.dev/
 [graphql]: https://graphql.org/
 [hyperdx]: https://www.hyperdx.io/
-[jaeger]: https://www.jaegertracing.io/
 [nextjs]: https://nextjs.org/
 [otel]: https://opentelemetry.io/
 [postgres]: https://www.postgresql.org/

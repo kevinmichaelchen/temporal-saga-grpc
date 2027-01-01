@@ -50,18 +50,24 @@ services:
       - ./otel-config.yml:/etc/otel-config.yaml
     command: "--config=/etc/otel-config.yaml"
     depends_on:
-      - jaeger
+      bloodhound:
+        condition: service_healthy
 
-  jaeger:
-    image: jaegertracing/jaeger:2.23.0
-    # Expose Jaeger's OTLP ports so the OTel Collector can write to Jaeger
+  # Stores our traces, and lets you search them at http://localhost:4319
+  bloodhound:
+    image: ghcr.io/kevinmichaelchen/bloodhound:0.1.7-fork.1@sha256:0da60248520b9baa610ebe02899e4e68dcac60361f45d925215ac9852ff46447
+    # The OTel Collector writes to this port
     expose:
       - 4317 # otlp grpc
-      - 4318 # otlp http
+    # The UI has no login, so keep it on the loopback interface. It's not on its
+    # usual port, since the OTel Collector already uses that one.
     ports:
-      - "127.0.0.1:16686:16686" # jaeger ui
+      - "127.0.0.1:4319:4318" # web ui and api
+    volumes:
+      - bloodhound_data:/data
 
 volumes:
   pg19_data_org:
   pg19_data_profile:
   pg19_data_license:
+  bloodhound_data:

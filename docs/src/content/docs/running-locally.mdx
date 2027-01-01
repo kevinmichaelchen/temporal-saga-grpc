@@ -19,9 +19,17 @@ Then, try out the requests described in our [API documentation][api-docs]. Graph
 
 ## Tracing GraphQL requests
 
-With `task run:tailcall` running, send the mutation in the [Temporal API docs][temporal-api] to `http://localhost:8000/graphql`, then open [Jaeger][jaeger-ui]. You get one trace: the GraphQL server, the workflow starter, the Temporal workflow, and every service it calls. If your client sends a `traceparent` header, its own trace is continued.
+With `task run:tailcall` running, send the mutation in the [Temporal API docs][temporal-api] to `http://localhost:8000/graphql`, then open [bloodhound][bloodhound-ui]. You get one trace: the GraphQL server, the workflow starter, the Temporal workflow, and every service it calls. If your client sends a `traceparent` header, its own trace is continued.
+
+In the Traces tab, you can search by the IDs in the response, such as `app.org.id=<orgId>` or `app.workflow.id=<workflowId>`. There's an API for it, too:
+
+```shell
+curl 'http://localhost:4319/api/traces?attr=app.org.id%3D<orgId>'
+```
+
+Traces are kept for 24 hours, even if you restart.
 
 There's also `task run:blood-tailcall`, which runs the same config with blood-tailcall, a from-scratch replacement for Tailcall. **It isn't publicly available yet**, and it's an experiment that isn't meant for production, so you don't need it for anything here. If you do have the binary, set `BLOOD_TAILCALL` to its path. It uses the same port as Tailcall, so starting one stops the other.
 
 [temporal-api]: /temporal-saga-grpc/reference/temporal
-[jaeger-ui]: http://localhost:16686
+[bloodhound-ui]: http://localhost:4319

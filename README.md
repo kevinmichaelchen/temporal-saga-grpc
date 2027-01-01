@@ -47,18 +47,18 @@ make
 
 Let's get ready to observe this thing in action!
 
-- View traces in Jaeger — [localhost:16686][jaeger-ui].
+- View traces in bloodhound — [localhost:4319][bloodhound-ui].
 - View the workflow in Temporal's UI — [localhost:8233][temporal-ui].
 
 Every span of our services has the workflow's ID (`app.workflow.id`) and the org's
-ID (`app.org.id`), so you can search for either one in Jaeger, no matter which
-service you're looking at. They travel between services, and through Temporal, as
-[OpenTelemetry baggage][baggage].
+ID (`app.org.id`), so you can search for either one in bloodhound (e.g.,
+`app.org.id=<id>`), no matter which service you're looking at. They travel between
+services, and through Temporal, as [OpenTelemetry baggage][baggage].
 
 [baggage]: https://opentelemetry.io/docs/concepts/signals/baggage/
 
 [temporal-ui]: http://localhost:8233
-[jaeger-ui]: http://localhost:16686
+[bloodhound-ui]: http://localhost:4319
 
 ### Step 3: Start a Temporal Workflow
 
