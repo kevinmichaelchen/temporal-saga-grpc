@@ -44,7 +44,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 
 ### 🤷 Misc
 
-- [**D2**][d2] for declarative diagramming
+- [**blood-pele**][blood-pele] draws our [Mermaid][mermaid] diagrams as SVGs
 - [**Docker**][docker]
 - [**`uber-go/fx`**][fx] for [dependency injection][di]
 - [**Golang**][golang]
@@ -53,10 +53,10 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [atlas]: https://atlasgo.io/
 [buf]: https://buf.build/
 [baggage]: https://opentelemetry.io/docs/concepts/signals/baggage/
+[blood-pele]: https://github.com/kevinmichaelchen/blood-pele
 [bloodhound]: https://github.com/kevinmichaelchen/bloodhound
 [bun]: https://bun.com/
 [connect]: https://connectrpc.com/
-[d2]: https://d2lang.com/
 [di]: https://en.wikipedia.org/wiki/Dependency_injection
 [docker]: https://www.docker.com/
 [fx]: https://github.com/uber-go/fx
@@ -66,6 +66,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [nextjs]: https://nextjs.org/
 [otel]: https://opentelemetry.io/
 [postgres]: https://www.postgresql.org/
+[mermaid]: https://mermaid.js.org/
 [mise]: https://mise.jdx.dev/
 [protobuf]: https://protobuf.dev/
 [radix]: https://www.radix-ui.com/

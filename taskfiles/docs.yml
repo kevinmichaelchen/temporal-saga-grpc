@@ -1,16 +1,16 @@
 version: "3"
 
 vars:
-  # https://d2lang.com/tour/themes/
-  THEME: 105
-  DARK_THEME: 105
+  # blood-pele has no built-in icons. This pack holds only the ones we draw, copied
+  # unchanged from @iconify-json/logos; its "info" field has the version and licence.
+  ICONS: docs/public/diagrams/icons.json
 
 tasks:
   compile:
-    desc: "Compiles D2 diagrams"
+    desc: "Compiles Mermaid diagrams to SVG"
     vars:
       DIAGRAMS:
-        sh: find docs/public -type f -name "*.d2"
+        sh: find docs/public -type f -name "*.mmd"
     cmds:
       - for: { var: DIAGRAMS }
         task: compile-one
@@ -20,25 +20,26 @@ tasks:
     internal: true
     label: compile-one-{{.ITEM}}
     vars:
-      DIRNAME:
-        sh: dirname {{.ITEM}}
-      BASENAME:
-        sh: basename {{.ITEM}}
-      FILENAME:
-        sh: |
-          echo {{.BASENAME}} | rev | cut -d. -f2- | rev
+      SVG: '{{trimSuffix ".mmd" .ITEM}}.svg'
     cmds:
-      - d2 fmt {{.ITEM}}
+      # The light theme, because pages can't set the colours of an SVG shown as an image.
+      #
+      # pele only warns about a missing icon or a drawing fault, and still exits 0. So
+      # treat any message as a failure, and replace the SVG only when there is none.
       - |
-        d2 \
-          --sketch \
-          --theme={{.THEME}} \
-          --dark-theme={{.DARK_THEME}} \
-          -l elk \
-          --pad 25 \
-          {{.ITEM}}
-      - echo ITEM={{.ITEM}}, DIRNAME={{.DIRNAME}}, BASENAME={{.BASENAME}}, FILENAME={{.FILENAME}}
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        status=0
+        pele "{{.ITEM}}" --icons "{{.ICONS}}" --theme light --check \
+          -o "$tmp/out.svg" > "$tmp/messages" 2>&1 || status=$?
+        if [ "$status" -ne 0 ] || [ -s "$tmp/messages" ]; then
+          cat "$tmp/messages" >&2
+          echo "{{.ITEM}}: not compiled" >&2
+          exit 1
+        fi
+        cat "$tmp/out.svg" > "{{.SVG}}"
     sources:
       - "{{.ITEM}}"
+      - "{{.ICONS}}"
     generates:
-      - "{{.DIRNAME}}/{{.FILENAME}}.svg"
+      - "{{.SVG}}"
