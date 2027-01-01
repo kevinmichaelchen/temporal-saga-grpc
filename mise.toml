@@ -21,7 +21,7 @@ killport = "2.1.0"
 buf = "1.76.0"
 golangci-lint = "2.16.0"
 sqlc = "1.32.0"
-d2 = "0.12.2"
+"github:kevinmichaelchen/blood-pele" = "0.1.0" # Draws the diagrams; the command is `pele`
 gum = "2.0.2"
 
 # Poking at the APIs

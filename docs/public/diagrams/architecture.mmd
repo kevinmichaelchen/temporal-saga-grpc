@@ -1,0 +1,40 @@
+flowchart LR
+  %% A white backdrop: the SVG is transparent, so its dark arrows would vanish on dark pages.
+  subgraph backdrop[" "]
+    client[Client]
+
+    subgraph cloud[Cloud]
+      starter@{ icon: "logos:gopher", label: "Starter", h: 72 }
+      worker@{ icon: "logos:gopher", label: "Temporal Worker", h: 72 }
+      license@{ icon: "logos:gopher", label: "License µService", h: 72 }
+      org@{ icon: "logos:gopher", label: "Org µService", h: 72 }
+      profile@{ icon: "logos:gopher", label: "Profile µService", h: 72 }
+      dbLicense@{ icon: "logos:postgresql", label: "db-license", h: 64 }
+      dbOrg@{ icon: "logos:postgresql", label: "db-org", h: 64 }
+      dbProfile@{ icon: "logos:postgresql", label: "db-profile", h: 64 }
+    end
+
+    subgraph temporal[Temporal Cloud]
+      cluster@{ icon: "logos:temporal-icon", label: "Temporal Cluster", h: 72 }
+    end
+  end
+
+  client request@-->|Connect/gRPC| starter
+  starter start@-->|Start Temporal Workflow| cluster
+  cluster job@-->|Pick up job| worker
+
+  worker -.->|Create License| license
+  worker -.->|Create Org| org
+  worker -.->|Create Profile| profile
+
+  license --> dbLicense
+  org --> dbOrg
+  profile --> dbProfile
+
+  request@{ animate: true }
+  start@{ animate: true }
+  job@{ animate: true }
+
+  style cloud fill:#ffd98f,stroke:#c9a24d
+  style temporal fill:#ffd98f,stroke:#c9a24d
+  style backdrop fill:#ffffff,stroke:#ffffff
