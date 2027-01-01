@@ -19,9 +19,9 @@ tasks:
   tailcall:
     desc: "Starts Tailcall GraphQL server"
     cmds:
-      - pkgx killport 8000
+      - killport --no-fail 8000
       - |
-        pkgx tailcall start \
+        bunx @tailcallhq/tailcall@1.6.14 start \
           ./tailcall/server.graphql \
           ./tailcall/org.graphql \
           ./tailcall/profile.graphql \
@@ -33,7 +33,7 @@ tasks:
     desc: "Runs Docker Compose infra"
     cmds:
       - docker compose stop
-      - docker compose up -d
+      - docker compose up -d --wait
       - task: migrate
 
   worker:
@@ -53,7 +53,7 @@ tasks:
       - task: infra
     desc: "Runs Temporal workflow starter service"
     cmds:
-      - pkgx killport 8081
+      - killport --no-fail 8081
       - go run cmd/saga/start/main.go
     env:
       GRPC_CONNECT_PORT: 8081
@@ -63,7 +63,7 @@ tasks:
     deps:
       - task: infra
     cmds:
-      - "pkgx killport {{ .PORT_API }}"
+      - "killport --no-fail {{ .PORT_API }}"
       - "go run cmd/svc/{{ .NAME }}/main.go"
     env:
       GRPC_CONNECT_PORT: "{{ .PORT_API }}"
@@ -115,7 +115,7 @@ tasks:
   int-inspect:
     internal: true
     cmd: |
-      pkgx +atlasgo.io atlas \
+      atlas \
         schema inspect \
         -u "postgres://postgres:postgrespassword@localhost:{{ .PORT }}/postgres?sslmode=disable" \
         --schema public
@@ -138,20 +138,9 @@ tasks:
 
   int-migrate:
     internal: true
-    env:
-      PGHOST: localhost
-      PGPORT: "{{ .PORT }}"
-      PGUSER: postgres
-      PGPASSWORD: postgrespassword
-      PGDATABASE: postgres
     cmds:
-      # Wait for Postgres to start. Yes, we need this...
-      - "pkgx eb -x 20 -- lsof -i :{{ .PORT }}"
-      # Wait for Postgres to get ready. Yes, we need this as well...
       - |
-        pkgx eb -x 20 -- pkgx pg_isready && [[ "$?" -eq 0 ]]
-      - |
-        pkgx +atlasgo.io atlas \
+        atlas \
           schema apply \
           -u "postgres://postgres:postgrespassword@localhost:{{ .PORT }}/postgres?sslmode=disable" \
           --to file://db/schema/{{ .SCHEMA_FILE }} \

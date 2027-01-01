@@ -4,8 +4,11 @@ package temporal
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"go.temporal.io/sdk/client"
+	"go.temporal.io/sdk/contrib/opentelemetry"
+	"go.temporal.io/sdk/log"
 	"go.uber.org/fx"
 
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/temporal"
@@ -19,7 +22,7 @@ var Module = fx.Module("temporal",
 )
 
 // NewClient - Returns a new Temporal client.
-func NewClient(lifecycle fx.Lifecycle) (client.Client, error) {
+func NewClient(lifecycle fx.Lifecycle, logger *slog.Logger) (client.Client, error) {
 	interceptors, err := temporal.ClientInterceptors()
 	if err != nil {
 		return nil, err
@@ -28,6 +31,12 @@ func NewClient(lifecycle fx.Lifecycle) (client.Client, error) {
 	temporalClient, err := client.Dial(
 		client.Options{
 			Interceptors: interceptors,
+			Logger:       log.NewStructuredLogger(logger),
+			// Reports the SDK's metrics (e.g., activity failures and workflow
+			// latency) through the global OpenTelemetry meter provider.
+			MetricsHandler: opentelemetry.NewMetricsHandler(
+				opentelemetry.MetricsHandlerOptions{},
+			),
 		},
 	)
 	if err != nil {

@@ -2,8 +2,8 @@
 package app
 
 import (
-	licenseConnect "buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/license/v1beta1/licensev1beta1connect"
-	"connectrpc.com/connect"
+	licenseConnect "buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/v2/license/v1beta1/licensev1beta1connect"
+	"connectrpc.com/connect/v2"
 	"go.uber.org/fx"
 
 	modService "github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/license/app/service"
@@ -16,22 +16,14 @@ import (
 
 // Module - An FX module for the application.
 var Module = fx.Options(
-	modConnect.CreateModule(&modConnect.ModuleOptions{
-		HandlerProvider: func(svc *service.Service, interceptors []connect.Interceptor) modConnect.HandlerOutput {
-			// Register our Connect-Go server
-			path, handler := licenseConnect.NewLicenseServiceHandler(
-				svc,
-				connect.WithInterceptors(interceptors...),
-			)
-
-			return modConnect.HandlerOutput{
-				Path:    path,
-				Handler: handler,
-			}
-		},
-		Service: licenseConnect.LicenseServiceName,
-	}),
 	logging.Module,
+	modConnect.CreateModule(&modConnect.ModuleOptions{
+		RegisterService: func(server *connect.Server, svc *service.Service) {
+			licenseConnect.RegisterLicenseServiceHandler(server, svc)
+		},
+		Service:          licenseConnect.LicenseServiceName,
+		ValidateRequests: true,
+	}),
 	modService.Module,
 	otel.CreateModule(otel.ModuleOptions{
 		ServiceName: "license-svc",

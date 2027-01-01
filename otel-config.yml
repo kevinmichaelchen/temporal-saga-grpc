@@ -1,19 +1,25 @@
 receivers:
   otlp:
     protocols:
-      # TODO fix exposed DOS attack
-      # https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/security-best-practices.md#safeguards-against-denial-of-service-attacks
+      # The receiver binds to localhost by default, which would make it
+      # unreachable from outside the container. Listening on all of the
+      # container's interfaces is fine here, because docker-compose.yml only
+      # publishes these ports on the host's loopback interface.
+      # https://opentelemetry.io/docs/security/config-best-practices/#protect-against-denial-of-service-attacks
       grpc:
+        endpoint: 0.0.0.0:4317
       http:
-
-processors:
-  batch:
+        endpoint: 0.0.0.0:4318
 
 exporters:
-  otlp/jaeger:
-    endpoint: http://jaeger:4317
+  otlp_grpc/jaeger:
+    endpoint: jaeger:4317
     tls:
       insecure: true
+    # Exporter-level batching replaces the deprecated batch processor.
+    # https://opentelemetry.io/blog/2026/collector-batching-migration/
+    sending_queue:
+      batch:
 
   # Enabled from time-to-time to view telemetry in the logs
   debug:
@@ -21,7 +27,7 @@ exporters:
 
 service:
   # Set DEBUG-level logs
-  # https://github.com/open-telemetry/opentelemetry-collector/blob/main/docs/troubleshooting.md#troubleshooting
+  # https://opentelemetry.io/docs/collector/troubleshooting/
   #  telemetry:
   #    logs:
   #      level: "debug"
@@ -29,15 +35,12 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
       exporters:
         # - debug # Lets us view spans in logs
-        - otlp/jaeger # Export spans to Jaeger -- http://localhost:16686/
+        - otlp_grpc/jaeger # Export spans to Jaeger -- http://localhost:16686/
     metrics:
       receivers: [otlp]
-      processors: [batch]
       exporters: [debug]
     logs:
       receivers: [otlp]
-      processors: [batch]
       exporters: [debug]

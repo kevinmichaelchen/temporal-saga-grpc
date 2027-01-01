@@ -1,0 +1,20 @@
+version: v2
+modules:
+  - path: idl/licenseapis
+    name: buf.build/kevinmichaelchen/licenseapis
+  - path: idl/orgapis
+    name: buf.build/kevinmichaelchen/orgapis
+  - path: idl/profileapis
+    name: buf.build/kevinmichaelchen/profileapis
+  - path: idl/temporalapis
+    name: buf.build/kevinmichaelchen/temporalapis
+deps:
+  - buf.build/bufbuild/protovalidate
+  - buf.build/googleapis/googleapis
+lint:
+  use:
+    - STANDARD
+  disallow_comment_ignores: true
+breaking:
+  use:
+    - FILE

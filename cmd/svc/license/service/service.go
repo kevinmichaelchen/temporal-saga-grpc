@@ -5,18 +5,17 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
+	"log/slog"
 
-	licenseConnect "buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/license/v1beta1/licensev1beta1connect"
+	licenseConnect "buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/v2/license/v1beta1/licensev1beta1connect"
 	licensev1beta1 "buf.build/gen/go/kevinmichaelchen/licenseapis/protocolbuffers/go/license/v1beta1"
-	"connectrpc.com/connect"
-	"github.com/bufbuild/protovalidate-go"
-	"github.com/charmbracelet/log"
-	"github.com/volatiletech/sqlboiler/v4/boil"
-	"github.com/volatiletech/sqlboiler/v4/queries/qm"
+	"connectrpc.com/connect/v2"
+	"github.com/aarondl/sqlboiler/v4/boil"
+	"github.com/aarondl/sqlboiler/v4/queries/qm"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/license/models"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
 )
 
 var _ licenseConnect.LicenseServiceHandler = (*Service)(nil)
@@ -36,53 +35,32 @@ func NewService(db *sql.DB) *Service {
 // CreateLicense - Creates a new license.
 func (s *Service) CreateLicense(
 	ctx context.Context,
-	req *connect.Request[licensev1beta1.CreateLicenseRequest],
-) (*connect.Response[licensev1beta1.CreateLicenseResponse], error) {
-	validator, err := protovalidate.New()
-	if err != nil {
-		return nil, connect.NewError(
-			connect.CodeInternal,
-			fmt.Errorf("unable to construct validator: %w", err),
-		)
-	}
-
-	err = validator.Validate(req.Msg)
-	if err != nil {
-		return nil, connect.NewError(
-			connect.CodeInvalidArgument,
-			fmt.Errorf("unable to validate request: %w", err),
-		)
-	}
-
-	log.Info("Creating License...",
-		"id", req.Msg.GetId(),
-		"user_id", req.Msg.GetUserId(),
-		"start", req.Msg.GetStart(),
-		"end", req.Msg.GetEnd(),
+	req *licensev1beta1.CreateLicenseRequest,
+) (*licensev1beta1.CreateLicenseResponse, error) {
+	slog.Info("Creating License...",
+		"id", req.GetId(),
+		"user_id", req.GetUserId(),
+		"start", req.GetStart(),
+		"end", req.GetEnd(),
 	)
 
 	license := models.License{
-		ID:        req.Msg.GetId(),
-		StartTime: req.Msg.GetStart().AsTime(),
-		EndTime:   req.Msg.GetEnd().AsTime(),
-		UserID:    req.Msg.GetUserId(),
+		ID:        req.GetId(),
+		StartTime: req.GetStart().AsTime(),
+		EndTime:   req.GetEnd().AsTime(),
+		UserID:    req.GetUserId(),
 	}
 
-	err = license.Upsert(ctx, s.db, true, []string{models.LicenseColumns.ID}, boil.Infer(), boil.Infer())
+	err := license.Upsert(ctx, s.db, true, []string{models.LicenseColumns.ID}, boil.Infer(), boil.Infer())
 	if err != nil {
-		log.Error("Failed to create License",
-			"id", req.Msg.GetId(),
-			"err", err,
-		)
-
-		return nil, fmt.Errorf("unable to insert record: %w", err)
+		return nil, connect.NewError(connect.CodeUnknown, "unable to insert record").WithCause(err)
 	}
 
-	log.Info("Successfully created License.",
-		"id", req.Msg.GetId(),
-		"user_id", req.Msg.GetUserId(),
-		"start", req.Msg.GetStart(),
-		"end", req.Msg.GetEnd(),
+	slog.Info("Successfully created License.",
+		"id", req.GetId(),
+		"user_id", req.GetUserId(),
+		"start", req.GetStart(),
+		"end", req.GetEnd(),
 	)
 
 	res := &licensev1beta1.CreateLicenseResponse{
@@ -94,58 +72,51 @@ func (s *Service) CreateLicense(
 		},
 	}
 
-	out := connect.NewResponse(res)
-	out.Header().Set("API-Version", "v1beta1")
+	api.SetVersionHeader(ctx)
 
-	return out, nil
+	return res, nil
 }
 
 // GetLicense - Gets a License.
 func (s *Service) GetLicense(
 	ctx context.Context,
-	req *connect.Request[licensev1beta1.GetLicenseRequest],
-) (*connect.Response[licensev1beta1.GetLicenseResponse], error) {
-	record, err := models.FindLicense(ctx, s.db, req.Msg.GetId())
+	req *licensev1beta1.GetLicenseRequest,
+) (*licensev1beta1.GetLicenseResponse, error) {
+	record, err := models.FindLicense(ctx, s.db, req.GetId())
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(
-				connect.CodeNotFound,
-				fmt.Errorf("unable to retrieve item: %w", err),
-			)
+			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve item").WithCause(err)
 		}
 
-		return nil, fmt.Errorf("unable to retrieve item: %w", err)
+		return nil, connect.NewError(connect.CodeUnknown, "unable to retrieve item").WithCause(err)
 	}
 
-	return connect.NewResponse(&licensev1beta1.GetLicenseResponse{
+	return &licensev1beta1.GetLicenseResponse{
 		License: &licensev1beta1.License{
 			Id:     record.ID,
 			Start:  timestamppb.New(record.StartTime),
 			End:    timestamppb.New(record.EndTime),
 			UserId: record.UserID,
 		},
-	}), nil
+	}, nil
 }
 
 // ListLicenses - Lists licenses.
 func (s *Service) ListLicenses(
 	ctx context.Context,
-	req *connect.Request[licensev1beta1.ListLicensesRequest],
-) (*connect.Response[licensev1beta1.ListLicensesResponse], error) {
+	req *licensev1beta1.ListLicensesRequest,
+) (*licensev1beta1.ListLicensesResponse, error) {
 	var mods []qm.QueryMod
 	// TODO account for parent and page_token fields
-	mods = append(mods, qm.Limit(max(1, int(req.Msg.GetPageSize()))))
+	mods = append(mods, qm.Limit(max(1, int(req.GetPageSize()))))
 
 	items, err := models.Licenses(mods...).All(ctx, s.db)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(
-				connect.CodeNotFound,
-				fmt.Errorf("unable to retrieve items: %w", err),
-			)
+			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve items").WithCause(err)
 		}
 
-		return nil, fmt.Errorf("unable to retrieve items: %w", err)
+		return nil, connect.NewError(connect.CodeUnknown, "unable to retrieve items").WithCause(err)
 	}
 
 	var licenses []*licensev1beta1.License
@@ -158,7 +129,7 @@ func (s *Service) ListLicenses(
 		})
 	}
 
-	return connect.NewResponse(&licensev1beta1.ListLicensesResponse{
+	return &licensev1beta1.ListLicensesResponse{
 		Licenses: licenses,
-	}), nil
+	}, nil
 }

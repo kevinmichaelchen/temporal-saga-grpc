@@ -4,14 +4,15 @@ package worker
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 
-	"buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/license/v1beta1/licensev1beta1connect"
-	"buf.build/gen/go/kevinmichaelchen/orgapis/connectrpc/go/org/v1beta1/orgv1beta1connect"
-	"buf.build/gen/go/kevinmichaelchen/profileapis/connectrpc/go/profile/v1beta1/profilev1beta1connect"
-	"connectrpc.com/connect"
-	"github.com/charmbracelet/log"
-	"github.com/sethvargo/go-envconfig"
+	"buf.build/gen/go/kevinmichaelchen/licenseapis/connectrpc/go/v2/license/v1beta1/licensev1beta1connect"
+	"buf.build/gen/go/kevinmichaelchen/orgapis/connectrpc/go/v2/org/v1beta1/orgv1beta1connect"
+	"buf.build/gen/go/kevinmichaelchen/profileapis/connectrpc/go/v2/profile/v1beta1/profilev1beta1connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/sethvargo/go-envconfig/v2"
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
 	"go.uber.org/fx"
@@ -67,43 +68,40 @@ func NewController(
 // NewLicenseClient - Returns a new Connect client for the License service.
 func NewLicenseClient(
 	cfg *Config,
-	interceptors []connect.Interceptor,
+	interceptors []connect.ClientInterceptor,
 ) licensev1beta1connect.LicenseServiceClient {
 	addr := fmt.Sprintf("http://localhost:%d", cfg.PortAPILicense)
 
-	return licensev1beta1connect.NewLicenseServiceClient(
-		http.DefaultClient,
-		addr,
-		connect.WithInterceptors(interceptors...),
-	)
+	return licensev1beta1connect.NewLicenseServiceClient(connect.NewClient(
+		connecthttp.NewTransport(http.DefaultClient, addr),
+		interceptors...,
+	))
 }
 
 // NewOrgClient - Returns a new Connect client for the Org service.
 func NewOrgClient(
 	cfg *Config,
-	interceptors []connect.Interceptor,
+	interceptors []connect.ClientInterceptor,
 ) orgv1beta1connect.OrgServiceClient {
 	addr := fmt.Sprintf("http://localhost:%d", cfg.PortAPIOrg)
 
-	return orgv1beta1connect.NewOrgServiceClient(
-		http.DefaultClient,
-		addr,
-		connect.WithInterceptors(interceptors...),
-	)
+	return orgv1beta1connect.NewOrgServiceClient(connect.NewClient(
+		connecthttp.NewTransport(http.DefaultClient, addr),
+		interceptors...,
+	))
 }
 
 // NewProfileClient - Returns a new Connect client for the Profile service.
 func NewProfileClient(
 	cfg *Config,
-	interceptors []connect.Interceptor,
+	interceptors []connect.ClientInterceptor,
 ) profilev1beta1connect.ProfileServiceClient {
 	addr := fmt.Sprintf("http://localhost:%d", cfg.PortAPIProfile)
 
-	return profilev1beta1connect.NewProfileServiceClient(
-		http.DefaultClient,
-		addr,
-		connect.WithInterceptors(interceptors...),
-	)
+	return profilev1beta1connect.NewProfileServiceClient(connect.NewClient(
+		connecthttp.NewTransport(http.DefaultClient, addr),
+		interceptors...,
+	))
 }
 
 // NewWorker - Returns a new worker for our Temporal workflow.
@@ -117,7 +115,7 @@ func NewWorker(
 		// worker.Start() only return errors on start, so we need to catch
 		// errors during run
 		OnFatalError: func(err error) {
-			log.Error("Worker failed!", "err", err)
+			slog.Error("Worker failed!", "err", err)
 		},
 	})
 

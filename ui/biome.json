@@ -1,16 +1,18 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.4.1/schema.json",
-  "organizeImports": {
-    "enabled": true
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!public"]
   },
   "formatter": {
-    "enabled": true,
-    "formatWithErrors": false,
     "indentStyle": "space",
     "indentWidth": 2,
     "lineWidth": 80,
-    "lineEnding": "lf",
-    "ignore": []
+    "lineEnding": "lf"
   },
   "javascript": {
     "formatter": {
@@ -18,13 +20,15 @@
       "semicolons": "asNeeded"
     }
   },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   },
-  "files": {
-    "include": ["src/**/*.ts", "src/**/*.tsx"]
+  "linter": {
+    "domains": {
+      "next": "recommended",
+      "react": "recommended"
+    }
   }
 }

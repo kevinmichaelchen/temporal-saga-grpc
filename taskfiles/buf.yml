@@ -1,11 +1,5 @@
 version: "3"
 
-vars:
-  MODULES:
-    sh: pkgx fd buf.yaml | xargs dirname
-  MODULE_CHOICE:
-    sh: pkgx fd buf.yaml | xargs dirname | paste -sd " " -
-
 tasks:
   gen:
     internal: true
@@ -13,54 +7,44 @@ tasks:
     aliases:
       - generate
     desc: "Generate protobufs"
-    cmd: pkgx buf@latest generate
+    cmd: buf generate
 
   format:
     run: once
     aliases:
       - fmt
-    cmd: pkgx buf@latest format -w
+    cmd: buf format -w
 
   lint:
     run: once
     deps:
       - format
-    cmd: pkgx buf@latest lint
+    cmd: buf lint
+
+  breaking:
+    desc: "Check protobufs for breaking changes, compared to the main branch"
+    cmd: buf breaking --against '.git#ref=main' --exclude-imports
 
   docs:
     desc: "Open the module's homepage in a web browser"
     interactive: true
     vars:
       MODULE:
-        sh: pkgx gum choose {{.MODULE_CHOICE}}
-    cmd: pkgx buf@latest mod open {{.MODULE}}
+        sh: gum choose licenseapis orgapis profileapis temporalapis
+    cmd: open "https://buf.build/kevinmichaelchen/{{.MODULE}}"
 
-  mod-update:
+  dep-update:
     aliases:
       - update
     desc: "Update modules' dependencies by updating the buf.lock file"
-    cmds:
-      - for: { var: MODULES }
-        cmd: pkgx buf@latest mod update {{.ITEM}}
+    cmd: buf dep update
 
-  mod-prune:
+  dep-prune:
     aliases:
       - prune
     desc: "Prune unused dependencies from the buf.lock file"
-    cmds:
-      - for: { var: MODULES }
-        cmd: pkgx buf@latest mod prune {{.ITEM}}
+    cmd: buf dep prune
 
   push:
-    desc: "Push modules to the BSR"
-    cmds:
-      - for: { var: MODULES }
-        task: int-push
-        vars:
-          MODULE: "{{.ITEM}}"
-
-  int-push:
-    internal: true
-    dir: "{{.MODULE}}"
-    cmds:
-      - pkgx buf@latest push
+    desc: "Push all modules to the BSR"
+    cmd: buf push

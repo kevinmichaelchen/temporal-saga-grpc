@@ -12,8 +12,14 @@ This project demonstrates using
 <a target="_blank" href="https://temporal.io/">Temporal</a> to orchestrate a
 <a target="_blank" href="https://microservices.io/patterns/data/saga.html">saga</a>
 (effectively a distributed transaction) that interacts with multiple services
-and has a robust, edge-case-proof rollback strategy, as well as durable function
-execution. **Temporal abstracts away failures.**
+with durable function execution. **Temporal abstracts away failures**: every step
+is retried, and the workflow survives crashes and restarts.
+
+> [!IMPORTANT]
+>
+> There are no compensating transactions yet. If a step still fails after all of
+> its retries, the workflow fails, and the resources created by earlier steps
+> (e.g., the org and the profile) stay around.
 
 ## Getting started
 
@@ -27,10 +33,15 @@ make
 
 > [!NOTE]
 >
-> Under the hood, we use a bunch of tools (which you can read about [here][tech-stack]), but to run things seamlessly locally, the one tool you will need is [pkgx][pkgx].
+> Under the hood, we use a bunch of tools (which you can read about [here][tech-stack]), but to run things seamlessly locally, the only tools you will need are [mise][mise] and [Docker][docker]. mise installs everything else, at the versions pinned in [`mise.toml`](./mise.toml).
 
 [tech-stack]: https://kevinmichaelchen.github.io/temporal-saga-grpc/architecture/overview/
-[pkgx]: https://pkgx.sh/
+[mise]: https://mise.jdx.dev/
+[docker]: https://docs.docker.com/get-started/get-docker/
+
+> [!NOTE]
+>
+> Postgres data is stored in new volumes (`pg19_data_*`), since a data directory can't be reused across major versions. If you ran this project back when it was on Postgres 16, your old `pg_data_*` volumes are left untouched.
 
 ### Step 2: Observe the workflow
 

@@ -42,4 +42,4 @@ tasks:
     internal: true
     desc: "Format Markdown"
     cmds:
-      - 'pkgx bunx prettier --write "**/*.md" --prose-wrap always'
+      - 'bunx prettier --write "**/*.md" --prose-wrap always'

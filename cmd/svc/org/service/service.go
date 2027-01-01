@@ -5,17 +5,17 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
+	"log/slog"
 
-	orgConnect "buf.build/gen/go/kevinmichaelchen/orgapis/connectrpc/go/org/v1beta1/orgv1beta1connect"
+	orgConnect "buf.build/gen/go/kevinmichaelchen/orgapis/connectrpc/go/v2/org/v1beta1/orgv1beta1connect"
 	orgPB "buf.build/gen/go/kevinmichaelchen/orgapis/protocolbuffers/go/org/v1beta1"
-	"connectrpc.com/connect"
-	"github.com/charmbracelet/log"
-	"github.com/volatiletech/null/v8"
-	"github.com/volatiletech/sqlboiler/v4/boil"
-	"github.com/volatiletech/sqlboiler/v4/queries/qm"
+	"connectrpc.com/connect/v2"
+	"github.com/aarondl/null/v8"
+	"github.com/aarondl/sqlboiler/v4/boil"
+	"github.com/aarondl/sqlboiler/v4/queries/qm"
 
 	"github.com/kevinmichaelchen/temporal-saga-grpc/cmd/svc/org/models"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
 )
 
 var _ orgConnect.OrgServiceHandler = (*Service)(nil)
@@ -35,34 +35,26 @@ func NewService(db *sql.DB) *Service {
 // CreateOrg - Creates a new org.
 func (s *Service) CreateOrg(
 	ctx context.Context,
-	req *connect.Request[orgPB.CreateOrgRequest],
-) (*connect.Response[orgPB.CreateOrgResponse], error) {
-	log.Info("Creating Org...",
-		"id", req.Msg.GetId(),
-		"name", req.Msg.GetName(),
+	req *orgPB.CreateOrgRequest,
+) (*orgPB.CreateOrgResponse, error) {
+	slog.Info("Creating Org...",
+		"id", req.GetId(),
+		"name", req.GetName(),
 	)
 
 	org := models.Org{
-		ID:   req.Msg.GetId(),
-		Name: null.StringFrom(req.Msg.GetName()),
+		ID:   req.GetId(),
+		Name: null.StringFrom(req.GetName()),
 	}
 
 	err := org.Upsert(ctx, s.db, true, []string{models.OrgColumns.ID}, boil.Infer(), boil.Infer())
 	if err != nil {
-		log.Error("Failed to create Org",
-			"id", req.Msg.GetId(),
-			"err", err,
-		)
-
-		return nil, connect.NewError(
-			connect.CodeInternal,
-			fmt.Errorf("unable to insert record: %w", err),
-		)
+		return nil, connect.NewError(connect.CodeInternal, "unable to insert record").WithCause(err)
 	}
 
-	log.Info("Successfully created Org.",
-		"id", req.Msg.GetId(),
-		"name", req.Msg.GetName(),
+	slog.Info("Successfully created Org.",
+		"id", req.GetId(),
+		"name", req.GetName(),
 	)
 
 	res := &orgPB.CreateOrgResponse{
@@ -72,71 +64,57 @@ func (s *Service) CreateOrg(
 		},
 	}
 
-	out := connect.NewResponse(res)
-	out.Header().Set("API-Version", "v1beta1")
+	api.SetVersionHeader(ctx)
 
-	return out, nil
+	return res, nil
 }
 
 // GetOrg - Gets an org.
 func (s *Service) GetOrg(
 	ctx context.Context,
-	req *connect.Request[orgPB.GetOrgRequest],
-) (*connect.Response[orgPB.GetOrgResponse], error) {
-	log.Info("Retrieving Org...",
-		"id", req.Msg.GetId(),
+	req *orgPB.GetOrgRequest,
+) (*orgPB.GetOrgResponse, error) {
+	slog.Info("Retrieving Org...",
+		"id", req.GetId(),
 	)
 
-	record, err := models.FindOrg(ctx, s.db, req.Msg.GetId())
+	record, err := models.FindOrg(ctx, s.db, req.GetId())
 	if err != nil {
-		log.Error("Failed to retrieve Org",
-			"id", req.Msg.GetId(),
-			"err", err,
-		)
-
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(
-				connect.CodeNotFound,
-				fmt.Errorf("unable to retrieve item: %w", err),
-			)
+			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve item").WithCause(err)
 		}
 
-		return nil, connect.NewError(
-			connect.CodeInternal,
-			fmt.Errorf("unable to retrieve item: %w", err),
-		)
+		return nil, connect.NewError(connect.CodeInternal, "unable to retrieve item").WithCause(err)
 	}
 
-	log.Info("Successfully retrieved Org...",
-		"id", req.Msg.GetId(),
+	slog.Info("Successfully retrieved Org...",
+		"id", req.GetId(),
 	)
 
-	return connect.NewResponse(&orgPB.GetOrgResponse{
+	return &orgPB.GetOrgResponse{
 		Org: &orgPB.Org{
 			Id:   record.ID,
 			Name: record.Name.String,
 		},
-	}), nil
+	}, nil
 }
 
 // ListOrgs - Lists orgs.
 func (s *Service) ListOrgs(
 	ctx context.Context,
-	req *connect.Request[orgPB.ListOrgsRequest],
-) (*connect.Response[orgPB.ListOrgsResponse], error) {
+	req *orgPB.ListOrgsRequest,
+) (*orgPB.ListOrgsResponse, error) {
 	var mods []qm.QueryMod
-	mods = append(mods, qm.Limit(max(1, int(req.Msg.GetPageSize()))))
+	// TODO account for parent and page_token fields
+	mods = append(mods, qm.Limit(max(1, int(req.GetPageSize()))))
 
 	items, err := models.Orgs(mods...).All(ctx, s.db)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(
-				connect.CodeNotFound,
-				fmt.Errorf("unable to retrieve items: %w", err),
-			)
+			return nil, connect.NewError(connect.CodeNotFound, "unable to retrieve items").WithCause(err)
 		}
 
-		return nil, fmt.Errorf("unable to retrieve items: %w", err)
+		return nil, connect.NewError(connect.CodeUnknown, "unable to retrieve items").WithCause(err)
 	}
 
 	var orgs []*orgPB.Org
@@ -147,7 +125,7 @@ func (s *Service) ListOrgs(
 		})
 	}
 
-	return connect.NewResponse(&orgPB.ListOrgsResponse{
+	return &orgPB.ListOrgsResponse{
 		Orgs: orgs,
-	}), nil
+	}, nil
 }

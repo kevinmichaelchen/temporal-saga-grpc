@@ -5,11 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync/atomic"
-
-	"github.com/charmbracelet/log"
 )
 
 var idSource atomic.Int64
@@ -166,7 +165,7 @@ func (t *traceWriter) WriteHeader(statusCode int) {
 	trailers := t.Header().Values("Trailer")
 	t.trailersSnapshot = make([]string, 0, len(trailers))
 	for _, trailer := range trailers {
-		for _, k := range strings.Split(trailer, ",") {
+		for k := range strings.SplitSeq(trailer, ",") {
 			t.trailersSnapshot = append(t.trailersSnapshot, strings.TrimSpace(k))
 		}
 	}
@@ -188,8 +187,8 @@ func (t *traceWriter) traceTrailers() {
 	trailers := http.Header{}
 
 	for k, v := range t.Header() {
-		if strings.HasPrefix(k, http.TrailerPrefix) {
-			trailers[strings.TrimPrefix(k, http.TrailerPrefix)] = v
+		if after, ok := strings.CutPrefix(k, http.TrailerPrefix); ok {
+			trailers[after] = v
 		}
 	}
 
@@ -214,10 +213,10 @@ type tracer struct {
 	prefix string
 }
 
-func (trc *tracer) traceReq(msg string, args ...interface{}) {
-	log.Debugf("%s#%04d>> %s\n", trc.prefix, trc.reqID, fmt.Sprintf(msg, args...))
+func (trc *tracer) traceReq(msg string, args ...any) {
+	slog.Debug(fmt.Sprintf("%s#%04d>> %s", trc.prefix, trc.reqID, fmt.Sprintf(msg, args...)))
 }
 
-func (trc *tracer) traceResp(msg string, args ...interface{}) {
-	log.Debugf("%s#%04d<< %s\n", trc.prefix, trc.reqID, fmt.Sprintf(msg, args...))
+func (trc *tracer) traceResp(msg string, args ...any) {
+	slog.Debug(fmt.Sprintf("%s#%04d<< %s", trc.prefix, trc.reqID, fmt.Sprintf(msg, args...)))
 }

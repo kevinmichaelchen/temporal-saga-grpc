@@ -3,22 +3,20 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with
 
 ## Getting Started
 
-First, run the development server:
+Install the dependencies, and run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+bun install
 bun dev
 ```
+
+Other useful commands: `bun run lint`, `bun run format` (both use
+[Biome](https://biomejs.dev/)), `bun run typecheck`, and `bun run build`.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 result.
 
-You can start editing the page by modifying `app/page.tsx`. The page
+You can start editing the page by modifying `src/app/page.tsx`. The page
 auto-updates as you edit the file.
 
 This project uses

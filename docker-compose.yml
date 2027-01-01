@@ -1,38 +1,44 @@
-version: "3.9"
-
 services:
   db-org: &db_org
-    image: postgres:16-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_PASSWORD: postgrespassword
     restart: always
     ports:
       - "127.0.0.1:${PORT_DB_ORG}:5432"
+    # Since Postgres 18, the image keeps its data in a version-specific
+    # subdirectory (e.g., /var/lib/postgresql/19/docker), so the volume is
+    # mounted one level higher than it was for Postgres 16. The volumes are also
+    # named after the major version: a data directory can't be reused across
+    # majors, and this way your old volumes are left untouched.
     volumes:
-      - pg_data_org:/var/lib/postgresql/data
+      - pg19_data_org:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres"]
       interval: 2s
       timeout: 3s
       retries: 5
+      # Gives the first boot time to initialize the data directory. Checking over
+      # TCP matters, since the init-only server just listens on a Unix socket.
+      start_period: 30s
   db-profile:
     <<: *db_org
     ports:
       - "127.0.0.1:${PORT_DB_PROFILE}:5432"
     volumes:
-      - pg_data_profile:/var/lib/postgresql/data
+      - pg19_data_profile:/var/lib/postgresql
   db-license:
     <<: *db_org
     ports:
       - "127.0.0.1:${PORT_DB_LICENSE}:5432"
     volumes:
-      - pg_data_license:/var/lib/postgresql/data
+      - pg19_data_license:/var/lib/postgresql
 
   # All traces, metrics, and logs will first go into the
   # OpenTelemetry Collector, and from there they can be
   # sent to wherever.
   collector:
-    image: otel/opentelemetry-collector
+    image: otel/opentelemetry-collector:0.167.0
     # Expose OTel Collector's OTLP ports so Hasura can send it telemetry
     expose:
       - 4317 # grpc
@@ -47,20 +53,15 @@ services:
       - jaeger
 
   jaeger:
-    image: jaegertracing/all-in-one:latest
-    # Enable OTLP export of traces from OTel Collector to Jaeger
-    environment:
-      COLLECTOR_OTLP_ENABLED: true
+    image: jaegertracing/jaeger:2.23.0
     # Expose Jaeger's OTLP ports so the OTel Collector can write to Jaeger
     expose:
       - 4317 # otlp grpc
       - 4318 # otlp http
-      - 14269 # jaeger collector, admin port
-      - 5778 # serves sampling strategies
     ports:
       - "127.0.0.1:16686:16686" # jaeger ui
 
 volumes:
-  pg_data_org:
-  pg_data_profile:
-  pg_data_license:
+  pg19_data_org:
+  pg19_data_profile:
+  pg19_data_license:

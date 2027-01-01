@@ -4,7 +4,6 @@ tasks:
   gen:
     desc: "Auto-generate SQLBoiler SQL models"
     cmds:
-      - go install github.com/volatiletech/sqlboiler/v4/drivers/sqlboiler-psql@latest
       - for: [ license, org, profile ]
         task: int-gen-boiler
         vars:
@@ -15,6 +14,9 @@ tasks:
     dir: "cmd/svc/{{ .SERVICE }}"
     sources:
       - sqlboiler.toml
+      - "{{ .ROOT_DIR }}/db/schema/{{ .SERVICE }}.hcl"
     generates:
       - ./models/*.go
-    cmd: pkgx sqlboiler psql --no-tests --output models
+    # SQLBoiler and its Postgres driver are "tool" dependencies in go.mod, so
+    # their version always matches that of the library.
+    cmd: go tool sqlboiler "$(go tool -n sqlboiler-psql)" --no-tests --output models

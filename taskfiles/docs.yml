@@ -10,7 +10,7 @@ tasks:
     desc: "Compiles D2 diagrams"
     vars:
       DIAGRAMS:
-        sh: find . -type f -name "*.d2"
+        sh: find docs/public -type f -name "*.d2"
     cmds:
       - for: { var: DIAGRAMS }
         task: compile-one
@@ -28,9 +28,9 @@ tasks:
         sh: |
           echo {{.BASENAME}} | rev | cut -d. -f2- | rev
     cmds:
-      - pkgx d2 fmt {{.ITEM}}
+      - d2 fmt {{.ITEM}}
       - |
-        pkgx d2 \
+        d2 \
           --sketch \
           --theme={{.THEME}} \
           --dark-theme={{.DARK_THEME}} \

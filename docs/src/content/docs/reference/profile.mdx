@@ -46,9 +46,9 @@ mutation CreateProfile {
 ### Connect
 
 <Tabs>
-  <TabItem label="HTTPie">
+  <TabItem label="xh">
   ```shell
-  pkgx http POST \
+  xh POST \
     http://localhost:9091/profile.v1beta1.ProfileService/CreateProfile <<<'
     {
       "id": "00000000-0000-0000-0000-000000000000",
@@ -73,7 +73,7 @@ mutation CreateProfile {
   </TabItem>
   <TabItem label="grpcurl">
   ```shell
-  pkgx grpcurl \
+  grpcurl \
     -use-reflection \
     -plaintext \
     -d @ localhost:9091 \
@@ -103,9 +103,9 @@ mutation CreateProfile {
 ### REST
 
 <Tabs>
-  <TabItem label="HTTPie">
+  <TabItem label="xh">
   ```shell
-  pkgx http \
+  xh \
     http://localhost:9091/profiles/00000000-0000-0000-0000-000000000000 \
       id="00000000-0000-0000-0000-000000000000" \
       fullName="Kevin Chen" \
@@ -145,9 +145,9 @@ query GetProfile {
 ### Connect
 
 <Tabs>
-  <TabItem label="HTTPie">
+  <TabItem label="xh">
   ```shell
-  pkgx http POST \
+  xh POST \
     http://localhost:9091/profile.v1beta1.ProfileService/GetProfile <<<'
     {
       "id": "8816d06a-32da-4b54-8e71-3e4ca9422058"
@@ -168,7 +168,7 @@ query GetProfile {
   </TabItem>
   <TabItem label="grpcurl">
   ```shell
-  pkgx grpcurl \
+  grpcurl \
     -use-reflection \
     -plaintext \
     -d @ localhost:9091 \
@@ -196,9 +196,9 @@ query GetProfile {
 ### REST
 
 <Tabs>
-  <TabItem label="HTTPie">
+  <TabItem label="xh">
   ```shell
-  pkgx http \
+  xh \
     http://localhost:9091/profiles/8816d06a-32da-4b54-8e71-3e4ca9422058
   ```
   </TabItem>

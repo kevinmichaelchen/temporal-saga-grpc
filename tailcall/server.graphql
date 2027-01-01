@@ -1,10 +1,8 @@
 schema
   # Specify server configuration.
   # Start tailcall server at 0.0.0.0:8000
-  # Enable GraphiQL playground
   @server(
     port: 8000
-    graphiql: true
     queryValidation: true
   )
 
@@ -18,20 +16,17 @@ schema
 type Query {
   org(id: ID!): GetOrgResponse!
     @http(
-      baseURL: "http://localhost:9090"
-      path: "/orgs/{{args.id}}"
+      url: "http://localhost:9090/orgs/{{args.id}}"
     )
 
   profile(id: ID!): GetProfileResponse!
     @http(
-      baseURL: "http://localhost:9091"
-      path: "/profiles/{{args.id}}"
+      url: "http://localhost:9091/profiles/{{args.id}}"
     )
 
   license(id: ID!): GetLicenseResponse!
     @http(
-      baseURL: "http://localhost:9092"
-      path: "/licenses/{{args.id}}"
+      url: "http://localhost:9092/licenses/{{args.id}}"
     )
 }
 
@@ -39,33 +34,29 @@ type Mutation {
 
   createOnboardingWorkflow(input: CreateOnboardingWorkflowInput!): CreateOnboardingWorkflowResponse!
     @http(
-      baseURL: "http://localhost:8081"
+      url: "http://localhost:8081/temporal/workflows/onboarding"
       method: "POST"
-      path: "/temporal/workflows/onboarding"
       body: "{{args.input}}"
     )
 
   createOrg(input: CreateOrgInput!): CreateOrgResponse!
     @http(
-      baseURL: "http://localhost:9090"
+      url: "http://localhost:9090/orgs/{{args.input.id}}"
       method: "POST"
-      path: "/orgs/{{args.input.id}}"
       body: "{{args.input}}"
     )
 
   createProfile(input: CreateProfileInput!): CreateProfileResponse!
     @http(
-      baseURL: "http://localhost:9091"
+      url: "http://localhost:9091/profiles/{{args.input.id}}"
       method: "POST"
-      path: "/profiles/{{args.input.id}}"
       body: "{{args.input}}"
     )
 
   createLicense(input: CreateLicenseInput!): CreateLicenseResponse!
     @http(
-      baseURL: "http://localhost:9092"
+      url: "http://localhost:9092/licenses/{{args.input.id}}"
       method: "POST"
-      path: "/licenses/{{args.input.id}}"
       body: "{{args.input}}"
     )
 

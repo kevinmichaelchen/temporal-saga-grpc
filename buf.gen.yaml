@@ -1,35 +1,33 @@
-version: v1
+version: v2
+# Remove previously generated files, so that they don't outlive their protobufs
+clean: true
 managed:
   enabled: true
-  go_package_prefix:
-    default: github.com/kevinmichaelchen/temporal-saga-grpc/internal/idl
-    except:
-      - buf.build/googleapis/googleapis
-      - buf.build/envoyproxy/protoc-gen-validate
-      - buf.build/bufbuild/protovalidate
+  disable:
+    - file_option: go_package
+      module: buf.build/googleapis/googleapis
+    - file_option: go_package
+      module: buf.build/bufbuild/protovalidate
+  override:
+    - file_option: go_package_prefix
+      value: github.com/kevinmichaelchen/temporal-saga-grpc/internal/idl
 plugins:
   # https://github.com/bufbuild/plugins/tree/main/plugins/protocolbuffers/go
-  - plugin: buf.build/protocolbuffers/go:v1.32.0
+  - remote: buf.build/protocolbuffers/go:v1.36.12
     out: internal/idl
-    opt:
-      - paths=source_relative
+    opt: paths=source_relative
   # https://github.com/bufbuild/plugins/tree/main/plugins/connectrpc/go
-  - plugin: buf.build/connectrpc/go:v1.14.0
+  - remote: buf.build/connectrpc/go:v2.2.0
     out: internal/idl
-    opt:
-      - paths=source_relative
+    opt: paths=source_relative
   # https://github.com/bufbuild/plugins/tree/main/plugins/grpc/go
-  - plugin: buf.build/grpc/go:v1.3.0
+  - remote: buf.build/grpc/go:v1.6.2
     out: internal/idl
     opt:
       - paths=source_relative
       - require_unimplemented_servers=false
-  # https://github.com/bufbuild/plugins/tree/main/plugins/bufbuild/validate-go
-  - plugin: buf.build/bufbuild/validate-go:v1.0.4
-    out: internal/idl
-    opt:
-      - paths=source_relative
-  # https://github.com/bufbuild/plugins/tree/main/plugins/connectrpc/es
-  - plugin: buf.build/connectrpc/es:v1.2.0
+  # Generates both messages and service descriptors, as of Connect-ES v2.
+  # https://github.com/bufbuild/plugins/tree/main/plugins/bufbuild/es
+  - remote: buf.build/bufbuild/es:v2.17.0
     out: gen
     opt: target=ts
