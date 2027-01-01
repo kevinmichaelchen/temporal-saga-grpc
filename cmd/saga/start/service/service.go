@@ -12,6 +12,7 @@ import (
 	"go.temporal.io/sdk/client"
 
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/api"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/telemetry"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/temporal/workflow"
 )
 
@@ -37,6 +38,10 @@ func (s *Service) CreateOnboardingWorkflow(
 ) (*temporalPB.CreateOnboardingWorkflowResponse, error) {
 	// The business identifier of the workflow execution
 	workflowID := req.GetWorkflowOptions().GetWorkflowId()
+	if workflowID == "" {
+		// Temporal would generate one, too, but we need it for our telemetry.
+		workflowID = uuid.New().String()
+	}
 
 	options := client.StartWorkflowOptions{
 		ID:        workflowID,
@@ -48,6 +53,17 @@ func (s *Service) CreateOnboardingWorkflow(
 	orgID := uuid.New().String()
 	profileID := uuid.New().String()
 	licenseID := uuid.New().String()
+
+	// Temporal's tracing interceptor passes baggage on to the worker, which passes
+	// it on to the services that it calls.
+	ctx, err := telemetry.WithIdentifiers(ctx, telemetry.Identifiers{
+		WorkflowID: workflowID,
+		OrgID:      orgID,
+	})
+	if err != nil {
+		// Telemetry isn't worth failing the request over.
+		slog.WarnContext(ctx, "unable to add identifiers to baggage", "err", err)
+	}
 
 	args := workflow.InputArgs{
 		Org: workflow.Org{

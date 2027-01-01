@@ -32,6 +32,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 
 - [**OpenTelemetry**][otel] (OTel) is the industry standard.
 - [**Jaeger**][jaeger] lets you visualize distributed traces. Metrics are exported to the OpenTelemetry Collector, too.
+- [**Baggage**][baggage] carries the workflow and org IDs across services and Temporal, so that every span can be found by them.
 - [**HyperDX**][hyperdx] is another open-source platform I'm keen to try.
 
 ### 🎨 Frontend
@@ -51,6 +52,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [astro]: https://astro.build/
 [atlas]: https://atlasgo.io/
 [buf]: https://buf.build/
+[baggage]: https://opentelemetry.io/docs/concepts/signals/baggage/
 [bun]: https://bun.com/
 [connect]: https://connectrpc.com/
 [d2]: https://d2lang.com/
