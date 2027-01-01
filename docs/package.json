@@ -5,15 +5,17 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
+    "typecheck": "astro check",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/check": "^0.4.1",
-    "@astrojs/starlight": "^0.15.3",
-    "astro": "^4.0.1",
-    "sharp": "^0.32.5",
-    "typescript": "^5.3.3"
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.8",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.0"
   }
 }

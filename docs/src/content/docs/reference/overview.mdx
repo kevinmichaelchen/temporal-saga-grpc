@@ -7,15 +7,15 @@ description: An overview of API references
 
 - **gRPC** — Thanks to [**Connect**][connect], all APIs are accessible to tools from the entire gRPC ecosystem, interoperating seamlessly with Envoy, grpcurl, gRPC Gateway, gRPC-Web, and every other gRPC implementation.
 - **REST** — Thanks to [**Vanguard**][vanguard], we seamlessly support REST.
-- **GraphQL** — Lastly, thanks to [**Tailcall**][tailcall], they are all accessible via GraphQL.
+- **GraphQL** — Lastly, thanks to [**Tailcall**][tailcall] (no longer maintained), they are all accessible via GraphQL.
 
 [connect]: https://connectrpc.com/
-[tailcall]: https://tailcall.run/
+[tailcall]: https://www.npmjs.com/package/@tailcallhq/tailcall
 [vanguard]: https://github.com/connectrpc/vanguard-go
 
 ## Services
 
-- Tailcall GraphQL Mesh on port 8000
+- Tailcall GraphQL Mesh on port 8000 (optional: start it with `task run:tailcall`)
 - Workflow “Starter” on port 8081
 - Domain microservices
   - Org µService on port 9090

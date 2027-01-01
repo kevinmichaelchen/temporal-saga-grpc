@@ -20,18 +20,18 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 - GraphQL is hard to build in the backend, and [**Protocol Buffers**][protobuf] are the undisputed champion of schema modeling.
 - If you’re using Protobufs, choosing not to use [**Buf**][buf] isn’t really a choice.
 - To actually build an API from your Protobufs, [**ConnectRPC**][connect] is the way to go.
-- The problem is that ConnectRPC isn’t GraphQL. To bridge that gap, use [**Vanguard**][vanguard] (for transcoding) and [**Tailcall**][tailcall] (for API composition).
+- The problem is that ConnectRPC isn’t GraphQL. To bridge that gap, use [**Vanguard**][vanguard] (for transcoding) and [**Tailcall**][tailcall] (for API composition). Tailcall is no longer maintained, so we pin its last release, and don't start it by default. Run `task run:tailcall` to try it.
 
 ### 🗃️ Data
 
 - [**Atlas**][atlas] for declarative database migrations — because no one likes having to look at hundreds of migration files or having to guess what the schema currently looks like.
 - [**Postgres**][postgres] — need I say more?
-- [**SQLBoiler**][sqlboiler] as a great Go ORM.
+- [**SQLBoiler**][sqlboiler] as a great Go ORM. (It's in maintenance mode nowadays.)
 
 ### 🔭 Observability
 
 - [**OpenTelemetry**][otel] (OTel) is the industry standard.
-- [**Jaeger**][jaeger] lets you visualize distributed traces.
+- [**Jaeger**][jaeger] lets you visualize distributed traces. Metrics are exported to the OpenTelemetry Collector, too.
 - [**HyperDX**][hyperdx] is another open-source platform I'm keen to try.
 
 ### 🎨 Frontend
@@ -51,7 +51,7 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [astro]: https://astro.build/
 [atlas]: https://atlasgo.io/
 [buf]: https://buf.build/
-[bun]: https://bun.sh/
+[bun]: https://bun.com/
 [connect]: https://connectrpc.com/
 [d2]: https://d2lang.com/
 [di]: https://en.wikipedia.org/wiki/Dependency_injection
@@ -68,9 +68,9 @@ Combine both for an optimal local DevEx (seamless, portable, invisible).
 [protobuf]: https://protobuf.dev/
 [radix]: https://www.radix-ui.com/
 [shadcn-ui]: https://ui.shadcn.com/
-[sqlboiler]: https://github.com/volatiletech/sqlboiler
+[sqlboiler]: https://github.com/aarondl/sqlboiler
 [starlight]: https://starlight.astro.build/
-[tailcall]: https://tailcall.run/
+[tailcall]: https://www.npmjs.com/package/@tailcallhq/tailcall
 [tailwind]: https://tailwindcss.com/
 [taskfile]: https://taskfile.dev/
 [temporal]: https://temporal.io/

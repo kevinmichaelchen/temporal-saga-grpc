@@ -12,9 +12,13 @@ export default defineConfig({
         // Relative path to your custom CSS file
         "./src/styles/custom.css",
       ],
-      social: {
-        github: "https://github.com/kevinmichaelchen/temporal-saga-grpc",
-      },
+      social: [
+        {
+          icon: "github",
+          label: "GitHub",
+          href: "https://github.com/kevinmichaelchen/temporal-saga-grpc",
+        },
+      ],
       editLink: {
         baseUrl:
           "https://github.com/kevinmichaelchen/temporal-saga-grpc/tree/main/docs/",

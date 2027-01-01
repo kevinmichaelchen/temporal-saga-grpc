@@ -10,7 +10,7 @@ tasks:
     desc: "Compiles D2 diagrams"
     vars:
       DIAGRAMS:
-        sh: find . -type f -name "*.d2"
+        sh: find docs/public -type f -name "*.d2"
     cmds:
       - for: { var: DIAGRAMS }
         task: compile-one
