@@ -17,6 +17,8 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.temporal.io/sdk/contrib/opentelemetry"
 	"go.uber.org/fx"
+
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/telemetry"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -130,6 +132,8 @@ func NewTracerProvider(
 	tracerProvider := trace.NewTracerProvider(
 		// Always sample traces.
 		trace.WithSampler(trace.AlwaysSample()),
+		// Makes all spans searchable by our business identifiers.
+		trace.WithSpanProcessor(telemetry.NewBaggageProcessor()),
 		// Always be sure to batch in production.
 		trace.WithBatcher(exp),
 		trace.WithResource(res),

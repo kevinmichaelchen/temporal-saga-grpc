@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 	"time"
 	"uuid"
@@ -12,10 +13,12 @@ import (
 	"connectrpc.com/validate"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/baggage"
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/mocks"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/telemetry"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/temporal/workflow"
 )
 
@@ -58,12 +61,20 @@ func TestCreateOnboardingWorkflow(t *testing.T) {
 	run.On("GetID").Return(workflowID)
 	run.On("GetRunID").Return("run-id")
 
-	var args workflow.InputArgs
+	var (
+		args workflow.InputArgs
+		bag  baggage.Baggage
+	)
 
 	temporalClient := mocks.NewClient(t)
 	temporalClient.
 		On("ExecuteWorkflow", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
 		Run(func(call mock.Arguments) {
+			ctx, ok := call.Get(0).(context.Context)
+			require.True(t, ok)
+
+			bag = baggage.FromContext(ctx)
+
 			options, ok := call.Get(1).(client.StartWorkflowOptions)
 			require.True(t, ok)
 			require.Equal(t, workflowID, options.ID)
@@ -88,6 +99,10 @@ func TestCreateOnboardingWorkflow(t *testing.T) {
 	require.Equal(t, args.License.ID, res.GetLicenseId())
 	require.Equal(t, args.Org.ID, args.Profile.OrgID)
 	require.Equal(t, args.Profile.ID, args.License.UserID)
+
+	// The workflow's traces can be searched by these
+	require.Equal(t, workflowID, bag.Member(telemetry.KeyWorkflowID).Value())
+	require.Equal(t, args.Org.ID, bag.Member(telemetry.KeyOrgID).Value())
 }
 
 func TestCreateOnboardingWorkflow_Invalid(t *testing.T) {
