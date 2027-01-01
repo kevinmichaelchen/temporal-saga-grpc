@@ -7,7 +7,13 @@ schema
   )
 
   # Specify a base url for all HTTP requests.
-  @upstream(timeout: 5) {
+  @upstream(timeout: 5)
+
+  # Exports spans to the OTel Collector, and passes the trace on to our services.
+  # Tailcall ignores this unless it's in the first config file. The tasks in
+  # taskfiles/run.yml set the URL, since it depends on the server: Tailcall uses
+  # gRPC (port 4317), and blood-tailcall uses HTTP (port 4318).
+  @telemetry(export: { otlp: { url: "{{.env.OTLP_URL}}" } }) {
   query: Query
   mutation: Mutation
 }

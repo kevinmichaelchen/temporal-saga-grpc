@@ -23,6 +23,7 @@ import (
 
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/cors"
 	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/fxmod/connect/interceptor"
+	"github.com/kevinmichaelchen/temporal-saga-grpc/pkg/telemetry"
 )
 
 // CreateModule - The primary function for building an FX module for Connect Go
@@ -172,7 +173,9 @@ func MountServer(mux *http.ServeMux, server *connect.Server) error {
 		return fmt.Errorf("unable to mount REST routes: %w", err)
 	}
 
-	mux.Handle("/", TraceHandler(restMux))
+	// Our worker talks to the services with Connect, so identifiers that come in
+	// over REST (which includes GraphQL) can only be from a client.
+	mux.Handle("/", TraceHandler(telemetry.DropIdentifiers(restMux)))
 
 	return nil
 }
